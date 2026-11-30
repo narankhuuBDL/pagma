@@ -1,1 +1,2047 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Түүхийн Аялал — 1–6 Түвшний Бартаат Уралдаан & Судалгааны Тайлан</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @keyframes shakeScreen {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .shake-box {
+      animation: shakeScreen 0.45s ease-in-out;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      z-index: 9999;
+      pointer-events: none;
+      border-radius: 3px;
+      animation: confettiFall 2.4s linear forwards;
+    }
+    @media print {
+      #topNavbar, .no-print, #toastBox, #teacherModal {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      #mainContent {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-amber-50/50 text-stone-900 min-h-screen flex flex-col">
 
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 max-w-md hidden transition-all duration-300">
+    <div class="bg-stone-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-500/40 flex items-center gap-3">
+      <span id="toastIcon" class="text-xl shrink-0">✨</span>
+      <div id="toastMsg" class="text-xs sm:text-sm font-medium leading-snug flex-1"></div>
+      <button onclick="hideToast()" class="text-stone-400 hover:text-white font-bold ml-1">✕</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header id="topNavbar" class="bg-gradient-to-r from-amber-950 via-stone-900 to-amber-900 text-white shadow-lg sticky top-0 z-30 border-b border-amber-700/40">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-2xl shadow-inner">
+          🏔️
+        </div>
+        <div>
+          <h1 class="font-black text-base sm:text-xl tracking-tight text-amber-300">ТҮҮХИЙН АЯЛАЛ (1–6 ТҮВШИН)</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5">
+            <p class="text-xs text-amber-100/80">Ялгаатай даалгавар бүхий адаптив уралдаан & 20 онооны үнэлгээ</p>
+            <span id="cloudStatusPill" class="px-2.5 py-0.5 rounded-full bg-stone-800 border border-amber-500/40 text-[11px] font-bold text-amber-200">
+              💾 Локал сан (Firebase холбох боломжтой)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2">
+        <button onclick="switchMainView('game')" id="navBtn-game"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-stone-950 shadow-sm transition">
+          🎮 Тоглоом
+        </button>
+        <button onclick="switchMainView('leaderboard')" id="navBtn-leaderboard"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-amber-100 transition">
+          ⭐ Идэвхийн оноо
+        </button>
+        <button onclick="switchMainView('report')" id="navBtn-report"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-amber-100 transition">
+          📊 Судалгааны тайлан
+        </button>
+        <button onclick="switchMainView('teacher')" id="navBtn-teacher"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+          👩‍🏫 Багш
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6"></main>
+
+  <!-- Teacher Login Modal -->
+  <div id="teacherModal" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl">🔐</span>
+          <div>
+            <h3 class="text-lg font-black text-stone-900">Багшийн Нэвтрэх Хэсэг</h3>
+            <p class="text-xs text-stone-500">Удирдлагын самбар руу орох нууц код</p>
+          </div>
+        </div>
+        <button onclick="closeTeacherModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold">✕</button>
+      </div>
+      <div class="space-y-2">
+        <input type="password" id="teacherPinInput" placeholder="Нууц кодоо оруулна уу..."
+          onkeydown="if(event.key==='Enter') verifyTeacherLogin()"
+          class="w-full px-4 py-3 rounded-2xl border-2 border-stone-200 focus:border-emerald-500 focus:outline-none text-sm font-bold" />
+        <p class="text-[11px] text-stone-400">Анхны нууц код: <b class="text-stone-600">admin2026</b></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeTeacherModal()" class="px-4 py-2.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-600 hover:bg-stone-50">Болих</button>
+        <button onclick="verifyTeacherLogin()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm">Нэвтрэх</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AVATAR CATALOG (16 RICH CHARACTERS) & 6-LEVEL WORLD METADATA
+    // =========================================================================
+    const AVATAR_CATALOG = [
+      { icon: "🐎", label: "Хүлэг баатар", ring: "from-amber-400 to-orange-600" },
+      { icon: "🦅", label: "Бүргэдийн анчин", ring: "from-sky-400 to-blue-700" },
+      { icon: "👑", label: "Цэцэн хатан", ring: "from-yellow-300 to-amber-600" },
+      { icon: "🛡️", label: "Өрлөг жанжин", ring: "from-slate-400 to-stone-700" },
+      { icon: "🏹", label: "Шадар харваач", ring: "from-emerald-400 to-teal-700" },
+      { icon: "📜", label: "Түүхч эрдэмтэн", ring: "from-purple-400 to-indigo-700" },
+      { icon: "🐉", label: "Хөх луу", ring: "from-cyan-400 to-blue-800" },
+      { icon: "🐺", label: "Тал нутгийн чоно", ring: "from-zinc-400 to-slate-800" },
+      { icon: "🦁", label: "Алтан арслан", ring: "from-orange-400 to-red-700" },
+      { icon: "🦊", label: "Сэргэлэн үнэг", ring: "from-orange-300 to-amber-700" },
+      { icon: "🦉", label: "Мэргэн шар шувуу", ring: "from-indigo-400 to-purple-800" },
+      { icon: "🧭", label: "Эрэлхэг аялагч", ring: "from-teal-400 to-emerald-800" },
+      { icon: "⚔️", label: "Илдэт баатар", ring: "from-rose-400 to-red-800" },
+      { icon: "🎓", label: "Оюунтан судлаач", ring: "from-blue-400 to-indigo-800" },
+      { icon: "🦄", label: "Домогт хүлэг", ring: "from-fuchsia-400 to-pink-700" },
+      { icon: "🔥", label: "Галт шонхор", ring: "from-red-500 to-amber-700" }
+    ];
+
+    function renderAvatarBadgeHTML(icon, sizeClass = "w-11 h-11 text-xl") {
+      const found = AVATAR_CATALOG.find(a => a.icon === icon) || AVATAR_CATALOG[0];
+      return `
+        <span class="inline-flex items-center justify-center rounded-2xl bg-gradient-to-br ${found.ring} p-0.5 shadow-sm shrink-0">
+          <span class="w-full h-full bg-white/95 rounded-[14px] flex items-center justify-center ${sizeClass}">
+            ${found.icon}
+          </span>
+        </span>
+      `;
+    }
+
+    const LEVEL_META = {
+      1: {
+        name: "1. Эртний тал нутаг",
+        bloom: "Блум 1: Сэргээн санах (Remembering)",
+        bloomDesc: "Он цаг, нэр ус, түүхэн баримтыг зөв таньж санах",
+        suggestedType: "☑️ Сонгох тест",
+        points: 2.0,
+        badge: "bg-emerald-100 text-emerald-900 border-emerald-300"
+      },
+      2: {
+        name: "2. Их ой модны жим",
+        bloom: "Блум 2: Ойлгох (Understanding)",
+        bloomDesc: "Түүхэн нэр томьёо, ухагдахууны утгыг тайлбарлаж нөхөх",
+        suggestedType: "✍️ Хоосон зай нөхөх",
+        points: 2.5,
+        badge: "bg-teal-100 text-teal-900 border-teal-300"
+      },
+      3: {
+        name: "3. Гүн мөрний гүүр",
+        bloom: "Блум 3: Хэрэглэх (Applying)",
+        bloomDesc: "Түүхэн хаад, үйл явдал, баримтуудыг уялдуулан холбох",
+        suggestedType: "🔗 Баримт холбох",
+        points: 3.0,
+        badge: "bg-sky-100 text-sky-900 border-sky-300"
+      },
+      4: {
+        name: "4. Элсэн цөлийн баянбүрд",
+        bloom: "Блум 4: Задлан шинжлэх (Analyzing)",
+        bloomDesc: "Үйл явдлын шалтгаан, үр дагавар ба он цагийн дарааллыг тогтоох",
+        suggestedType: "⏳ Он цагийн дараалал",
+        points: 3.5,
+        badge: "bg-amber-100 text-amber-900 border-amber-300"
+      },
+      5: {
+        name: "5. Өндөр уулын даваа",
+        bloom: "Блум 5: Үнэлэх (Evaluating)",
+        bloomDesc: "Түүхэн эх сурвалж, бодлогын ач холбогдлыг шүүн тунгаах",
+        suggestedType: "☑️ Сонгох / ✍️ Нөхөх",
+        points: 4.0,
+        badge: "bg-orange-100 text-orange-900 border-orange-300"
+      },
+      6: {
+        name: "6. Хаадын Алтан Оргил 👑",
+        bloom: "Блум 6: Бүтээх ба Цогц Дүгнэх (Creating)",
+        bloomDesc: "Төрт ёсны уламжлал, цогц тогтолцоог нэгтгэн дүгнэх",
+        suggestedType: "🔗 Цогц холболт / ☑️ Шинжилгээ",
+        points: 5.0,
+        badge: "bg-purple-100 text-purple-900 border-purple-300"
+      }
+    };
+
+    // =========================================================================
+    // 2. INITIAL TOPICS, ROSTER & DIFFERENTIATED QUESTION BANK (1–6 LEVELS)
+    // =========================================================================
+    const DEFAULT_TOPICS = [
+      "Эртний улсууд (Хүннү, Сяньби, Жужан)",
+      "Түрэг, Уйгур ба Кидан гүрэн",
+      "Их Монгол Улс ба Чингис хаан",
+      "Монголын Эзэнт Гүрэн ба Юань улс",
+      "Хууль цааз ба Төрийн бодлого"
+    ];
+
+    const DEFAULT_ROSTER = [
+      { id: "st_1", className: "8А", name: "Б.Тэмүүлэн", avatar: "🐎", activityPoints: 45 },
+      { id: "st_2", className: "8А", name: "О.Номин-Эрдэнэ", avatar: "👑", activityPoints: 60 },
+      { id: "st_3", className: "8А", name: "Г.Билгүүн", avatar: "🦅", activityPoints: 35 },
+      { id: "st_4", className: "8Б", name: "Э.Сарангуа", avatar: "📜", activityPoints: 50 },
+      { id: "st_5", className: "8Б", name: "Д.Энхжин", avatar: "🏹", activityPoints: 40 }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      // LEVEL 1
+      {
+        id: "q_101",
+        level: 1,
+        type: "choice",
+        topic: "Эртний улсууд (Хүннү, Сяньби, Жужан)",
+        question: "Төв Азийн анхны нүүдэлчдийн төрт улс болох Хүннү гүрэн хэдэн онд байгуулагдсан бэ?",
+        opts: ["МЭӨ 209 он", "МЭӨ 119 он", "МЭ 93 он", "МЭ 552 он"],
+        ans: 0,
+        hint: "Модун шаньюй эцгийнхээ орыг залгамжилж төрийн эргэлт хийсэн он.",
+        explanation: "МЭӨ 209 онд Модун шаньюй Хүннүгийн олон аймгийг нэгтгэн анхны нүүдэлчдийн төрт улсыг байгуулсан."
+      },
+      {
+        id: "q_102",
+        level: 1,
+        type: "choice",
+        topic: "Их Монгол Улс ба Чингис хаан",
+        question: "1206 онд Их Монгол Улс байгуулагдсаныг тунхаглан зарласан Их Хуралдай хаана болсон бэ?",
+        opts: ["Онон мөрний эхэнд", "Хархорум хотод", "Орхоны хөндийд", "Хэрлэнгийн хөдөө аралд"],
+        ans: 0,
+        hint: "Есөн хөлт цагаан тугаа мандуулсан голын эх.",
+        explanation: "1206 онд Онон мөрний эхэнд болсон Их Хуралдайгаар Тэмүжинг Чингис хаанд өргөмжлөн Их Монгол Улсыг тунхагласан."
+      },
+      // LEVEL 2 (Fill-in-the-blank & Choice)
+      {
+        id: "q_201",
+        level: 2,
+        type: "fill",
+        topic: "Хууль цааз ба Төрийн бодлого",
+        question: "Түүхэн нэр томьёоны хоосон зайг зөв нөхөж бичнэ үү:",
+        sentenceBefore: "Их Монгол Улсын төрийн дээд хууль цаазыг",
+        sentenceAfter: "хэмээн нэрлэдэг бөгөөд хаанаас эхлээд жирийн иргэн хүртэл тэгш мөрддөг байв.",
+        answerKey: "Их Засаг",
+        acceptKeywords: ["их засаг", "ихзасаг"],
+        hint: "Чингис хааны зарлиг, зан заншлын хэм хэмжээг нэгтгэсэн хууль.",
+        explanation: "Их Засаг хууль нь төрийн нэгдмэл байдал, цэргийн сахилга бат, нийгмийн хэв журмыг сахиулах дээд хууль байв."
+      },
+      {
+        id: "q_202",
+        level: 2,
+        type: "choice",
+        topic: "Түрэг, Уйгур ба Кидан гүрэн",
+        question: "Уйгурын хаант улсын нийслэл Ордубалык хотын туурь өнөөгийн Монгол Улсын аль аймгийн нутагт оршдог вэ?",
+        opts: ["Архангай аймаг", "Хэнтий аймаг", "Дорнод аймаг", "Ховд аймаг"],
+        ans: 0,
+        hint: "Орхоны хөндийн Хар балгас.",
+        explanation: "Уйгурын нийслэл Ордубалык буюу Хар балгас нь Архангай аймгийн Хотонт сумын нутагт оршдог."
+      },
+      // LEVEL 3 (Matching)
+      {
+        id: "q_301",
+        level: 3,
+        type: "matching",
+        topic: "Эртний улсууд (Хүннү, Сяньби, Жужан)",
+        question: "Эртний улсууд ба тэдгээрийн хаад, онцлог баримтыг зөв харгалзуулан холбоно уу:",
+        pairs: [
+          { left: "Хүннү улс", right: "Модун шаньюй (МЭӨ 209)" },
+          { left: "Сяньби улс", right: "Таньшихуай хаан" },
+          { left: "Жужан улс", right: "Анх 'Хаан' цол хэрэглэсэн" }
+        ],
+        hint: "Хүннүг Модун, Сяньбиг Таньшихуай нэгтгэсэн.",
+        explanation: "Хүннүг Модун шаньюй, Сяньбиг Таньшихуай удирдаж байсан бол Жужаны Шэлүнь анх 'Хаан' цолыг хэрэглэсэн."
+      },
+      {
+        id: "q_302",
+        level: 3,
+        type: "matching",
+        topic: "Монголын Эзэнт Гүрэн ба Юань улс",
+        question: "Монголын их хаад болон тэдний байгуулсан түүхэн гавьяаг холбоно уу:",
+        pairs: [
+          { left: "Өгэдэй хаан", right: "Хархорум хот, Өртөөний алба" },
+          { left: "Хубилай хаан", right: "Их Юань улсыг байгуулсан" },
+          { left: "Мөнх хаан", right: "Төрийн алба, татварын шинэчлэл" }
+        ],
+        hint: "Өгэдэй хаан нийслэлийг цогцлоож, Хубилай Юань улсыг үндэслэсэн.",
+        explanation: "Өгэдэй хаан Хархорум хотыг барьж өртөөний албыг өргөтгөсөн бол Хубилай хаан 1271 онд Их Юань улсыг байгуулсан."
+      },
+      // LEVEL 4 (Timeline Ordering)
+      {
+        id: "q_401",
+        level: 4,
+        type: "timeline",
+        topic: "Их Монгол Улс ба Чингис хаан",
+        question: "Түүхэн үйл явдлуудыг эртнээс эдүгээ рүү он цагийн зөв дараалалд угсарна уу:",
+        events: [
+          "1189 он — Тэмүжинг Хамаг Монголын ханд өргөмжлөв",
+          "1206 он — Их Монгол Улс байгуулагдав",
+          "1220 он — Хархорум хотыг нийслэл болгон байгуулах зарлиг гарав",
+          "1271 он — Хубилай хаан Их Юань улсыг тунхаглав"
+        ],
+        hint: "Эхлээд Хамаг Монголын хан, дараа нь Их Монгол Улс, дараа нь Хархорум, сүүлд Юань улс.",
+        explanation: "Зөв дараалал: 1189 → 1206 → 1220 → 1271 он."
+      },
+      {
+        id: "q_402",
+        level: 4,
+        type: "timeline",
+        topic: "Эртний улсууд (Хүннү, Сяньби, Жужан)",
+        question: "Төв Азид оршин тогтнож байсан эртний улсуудыг цаг хугацааны дарааллаар байрлуулна уу:",
+        events: [
+          "Хүннү гүрэн (МЭӨ 209 – МЭ 93)",
+          "Сяньби улс (МЭ II–III зуун)",
+          "Жужаны хаант улс (МЭ IV–VI зуун)",
+          "Түрэгийн хаант улс (МЭ 552–745)"
+        ],
+        hint: "Хүннү → Сяньби → Жужан → Түрэг гэсэн дарааллаар оршин тогтносон.",
+        explanation: "Төв Азийн төрт улсууд Хүннү, Сяньби, Жужан, Түрэг гэсэн залгамж холбоогоор хөгжсөн."
+      },
+      // LEVEL 5 (Source & Analysis)
+      {
+        id: "q_501",
+        level: 5,
+        type: "choice",
+        topic: "Түрэг, Уйгур ба Кидан гүрэн",
+        question: "Орхоны хөндий дэх Культегин, Билгэ хааны гэрэлт хөшөөний бичээс нь түүхийн судалгаанд ямар онцгой ач холбогдолтой вэ?",
+        opts: [
+          "Төв Азийн нүүдэлчдийн өөрсдийн бичгээр үлдээсэн уугуул түүхэн сурвалж болдог",
+          "Зөвхөн Хятадын худалдааны гэрээг тэмдэглэсэн баримт",
+          "XIX зуунд зохиогдсон уран зохиолын дурсгал",
+          "Газар тариалангийн усалгааны зураг төсөл"
+        ],
+        ans: 0,
+        hint: "Руни бичгээр нүүдэлчид өөрсдийн түүх, төрт ёсны үзэл санааг сийлсэн.",
+        explanation: "Руни бичгийн дурсгалууд нь гаднын сурвалжаас гадна нүүдэлчдийн өөрсдийн дуу хоолой, төрийн бодлогыг илэрхийлсэн үнэт сурвалж юм."
+      },
+      {
+        id: "q_502",
+        level: 5,
+        type: "fill",
+        topic: "Монголын Эзэнт Гүрэн ба Юань улс",
+        question: "Түүхэн ойлголтын хоосон зайг зөв нөхөж бичнэ үү:",
+        sentenceBefore: "XIII–XIV зуунд Монголын эзэнт гүрний хяналтад Торгоны зам аюулгүй болж, Өрнө Дорнын соёл, худалдаа чөлөөтэй өрнөсөн үеийг түүхэнд",
+        sentenceAfter: "буюу Монголын Энх Тайван хэмээн нэрлэдэг.",
+        answerKey: "Pax Mongolica",
+        acceptKeywords: ["pax mongolica", "монголын энх тайван"],
+        hint: "Латин хэлээр 'Монголын Энх Тайван' гэсэн утгатай нэр томьёо (Pax ...).",
+        explanation: "Pax Mongolica нь Евразийн худалдаа, шинжлэх ухаан, соёлын солилцоог эрчимжүүлсэн түүхэн үзэгдэл юм."
+      },
+      // LEVEL 6 (Golden Summit — Synthesis & Evaluation)
+      {
+        id: "q_601",
+        level: 6,
+        type: "choice",
+        topic: "Хууль цааз ба Төрийн бодлого",
+        question: "Монголын эзэнт гүрний үед шашин шүтлэгийг тэгш хүндэтгэж, сүм хийдийг албан татвараас чөлөөлж байсан бодлогын гол үр дүн юу байсан бэ?",
+        opts: [
+          "Олон үндэстэн, шашинтныг нэгтгэн захирах дотоод эв нэгдэл, тогтвортой байдлыг бэхжүүлсэн",
+          "Зөвхөн нэг шашныг хүчээр тулган дэлгэрүүлсэн",
+          "Гадаад худалдааг бүрмөсөн зогсоосон",
+          "Өртөөний албыг татан буулгасан"
+        ],
+        ans: 0,
+        hint: "Олон соёлт эзэнт гүрнийг тогтвортой удирдах төрийн ухаан.",
+        explanation: "Шашны хүлээцтэй бодлого нь олон үндэстний эсэргүүцлийг бууруулж, эрдэмтэн мэргэд, худалдаачдыг татах чухал хөшүүрэг болсон."
+      },
+      {
+        id: "q_602",
+        level: 6,
+        type: "matching",
+        topic: "Хууль цааз ба Төрийн бодлого",
+        question: "Монголын төрт ёсны уламжлалт институц ба тэдгээрийн чиг үүргийг зөв харгалзуулна уу:",
+        pairs: [
+          { left: "Их Хуралдай", right: "Хаан өргөмжлөх, дайн энхийг шийдэх" },
+          { left: "Өртөөний алба (Ям)", right: "Мэдээлэл, элчийг шуурхай дамжуулах" },
+          { left: "Гэрэгэ (Пайз)", right: "Элчийн бүрэн эрх, халдашгүй байдлын баталгаа" }
+        ],
+        hint: "Гэрэгэ нь өнөөгийн дипломат паспорттой адил үүрэгтэй байв.",
+        explanation: "Их Хуралдай, Өртөө, Гэрэгэ гурав нь эзэнт гүрний засаг захиргаа, харилцаа холбооны гол тулгуур байв."
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE, STORAGE & FIREBASE SYNC
+    // =========================================================================
+    let topicsList = [...DEFAULT_TOPICS];
+    let studentRoster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+    let questionsBank = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    let allStudentReports = [];
+    let customFbConfig = {};
+
+    try {
+      const sTopics = localStorage.getItem('hist_v4_topics');
+      if (sTopics) topicsList = JSON.parse(sTopics);
+      const sRoster = localStorage.getItem('hist_v4_roster');
+      if (sRoster) studentRoster = JSON.parse(sRoster);
+      const sQuestions = localStorage.getItem('hist_v4_questions');
+      if (sQuestions) questionsBank = JSON.parse(sQuestions);
+      const sReports = localStorage.getItem('hist_v4_reports');
+      if (sReports) allStudentReports = JSON.parse(sReports);
+      const sFb = localStorage.getItem('hist_v4_fb_cfg');
+      if (sFb) customFbConfig = JSON.parse(sFb);
+    } catch (e) {}
+
+    let db = null;
+    let isCloudLive = false;
+
+    function initHistoryFirebase() {
+      if (!customFbConfig || !customFbConfig.apiKey || !customFbConfig.projectId) return;
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(customFbConfig);
+        }
+        db = firebase.firestore();
+        if (firebase.auth) {
+          firebase.auth().signInAnonymously().catch(() => {});
+        }
+        isCloudLive = true;
+        const pill = document.getElementById('cloudStatusPill');
+        if (pill) {
+          pill.textContent = `🟢 Cloud (${customFbConfig.projectId})`;
+          pill.className = "px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/60 text-[11px] font-bold text-emerald-300";
+        }
+        db.collection('history_quest_state').doc('shared').onSnapshot(doc => {
+          if (!doc.exists) return;
+          const d = doc.data();
+          if (Array.isArray(d.topicsList) && d.topicsList.length) topicsList = d.topicsList;
+          if (Array.isArray(d.studentRoster) && d.studentRoster.length) studentRoster = d.studentRoster;
+          if (Array.isArray(d.questionsBank) && d.questionsBank.length) questionsBank = d.questionsBank;
+          if (Array.isArray(d.allStudentReports)) allStudentReports = d.allStudentReports;
+          refreshCurrentActiveView();
+        }, () => {});
+      } catch (err) {
+        console.warn("Firebase connect warning:", err);
+      }
+    }
+    initHistoryFirebase();
+
+    function saveAllStorage() {
+      try {
+        localStorage.setItem('hist_v4_topics', JSON.stringify(topicsList));
+        localStorage.setItem('hist_v4_roster', JSON.stringify(studentRoster));
+        localStorage.setItem('hist_v4_questions', JSON.stringify(questionsBank));
+        localStorage.setItem('hist_v4_reports', JSON.stringify(allStudentReports));
+      } catch (e) {}
+      if (isCloudLive && db) {
+        db.collection('history_quest_state').doc('shared').set({
+          topicsList,
+          studentRoster,
+          questionsBank,
+          allStudentReports,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+    }
+
+    // Game & Multi-race State
+    let selectedClassFilter = 'ALL';
+    let selectedTopicFilter = 'ALL';
+    let selectedStudentIds = studentRoster.length >= 2
+      ? [studentRoster[0].id, studentRoster[1].id]
+      : (studentRoster[0] ? [studentRoster[0].id] : []);
+    let selectedAvatar = "🐎";
+
+    let multiRace = {
+      active: false,
+      players: [],
+      turnIdx: 0
+    };
+
+    let game = {
+      started: false,
+      studentId: "",
+      studentName: "",
+      className: "8А",
+      avatar: "🐎",
+      currentLevel: 1,
+      highestLevel: 1,
+      score: 0,
+      combo: 0,
+      activityEarned: 0,
+      totalAnswered: 0,
+      totalCorrect: 0,
+      stumbleCount: 0,
+      askedIds: [],
+      levelStats: {
+        1: { asked: 0, correct: 0 },
+        2: { asked: 0, correct: 0 },
+        3: { asked: 0, correct: 0 },
+        4: { asked: 0, correct: 0 },
+        5: { asked: 0, correct: 0 },
+        6: { asked: 0, correct: 0 }
+      },
+      trajectory: [1],
+      logs: [],
+      activeQuestion: null,
+      interactiveWork: null,
+      lastFeedback: null,
+      showHint: false
+    };
+
+    let worldAnim = {
+      progress: 0,
+      targetProgress: 0,
+      multiProgress: {},
+      stumbleShake: 0,
+      floatPopups: [],
+      tick: 0
+    };
+    let canvasRafId = null;
+
+    // =========================================================================
+    // 4. NAVIGATION, PASSCODE AUTH & UI HELPERS
+    // =========================================================================
+    let activeMainView = 'game';
+    let teacherSubTab = 'roster';
+    let isTeacherUnlocked = false;
+    const TEACHER_PASSCODE = "admin2026";
+
+    let toastTimer = null;
+    function showToast(msg, icon = "✨") {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      document.getElementById('toastMsg').innerHTML = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4500);
+    }
+
+    function hideToast() {
+      const box = document.getElementById('toastBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    function playGameTone(type) {
+      try {
+        if (typeof Tone === 'undefined') return;
+        if (Tone.context.state !== 'running') Tone.start();
+        const synth = new Tone.Synth().toDestination();
+        if (type === 'win') {
+          synth.triggerAttackRelease("C5", "16n");
+          setTimeout(() => synth.triggerAttackRelease("E5", "16n"), 90);
+          setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 180);
+        } else {
+          synth.triggerAttackRelease("E3", "8n");
+          setTimeout(() => synth.triggerAttackRelease("C3", "4n"), 120);
+        }
+      } catch (e) {}
+    }
+
+    function launchConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+      for (let i = 0; i < 28; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.animationDelay = (Math.random() * 0.4) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2900);
+      }
+    }
+
+    function openTeacherModal() {
+      const m = document.getElementById('teacherModal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      const inp = document.getElementById('teacherPinInput');
+      if (inp) {
+        inp.value = '';
+        setTimeout(() => inp.focus(), 50);
+      }
+    }
+
+    function closeTeacherModal() {
+      const m = document.getElementById('teacherModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function verifyTeacherLogin() {
+      const val = (document.getElementById('teacherPinInput')?.value || '').trim();
+      if (val === TEACHER_PASSCODE) {
+        isTeacherUnlocked = true;
+        closeTeacherModal();
+        showToast("Багшийн удирдлагын самбар нээгдлээ!", "👩‍🏫");
+        switchMainView('teacher');
+      } else {
+        showToast("Нууц код буруу байна! Дахин оролдоно уу.", "❌");
+      }
+    }
+
+    function lockTeacherSession() {
+      isTeacherUnlocked = false;
+      showToast("Багшийн хэсэг түгжигдлээ.", "🔒");
+      switchMainView('game');
+    }
+
+    function switchMainView(view) {
+      if (view === 'teacher' && !isTeacherUnlocked) {
+        openTeacherModal();
+        return;
+      }
+      activeMainView = view;
+      ['game', 'leaderboard', 'report', 'teacher'].forEach(v => {
+        const btn = document.getElementById('navBtn-' + v);
+        if (!btn) return;
+        if (v === view) {
+          btn.className = v === 'teacher'
+            ? "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-stone-950 shadow-sm transition"
+            : "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-stone-950 shadow-sm transition";
+        } else {
+          btn.className = v === 'teacher'
+            ? "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-600 text-white transition"
+            : "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-amber-100 transition";
+        }
+      });
+      refreshCurrentActiveView();
+    }
+
+    function refreshCurrentActiveView() {
+      if (activeMainView === 'game') renderGameView();
+      else if (activeMainView === 'leaderboard') renderLeaderboardView();
+      else if (activeMainView === 'report') renderReportView();
+      else if (activeMainView === 'teacher') renderTeacherView();
+    }
+
+    // =========================================================================
+    // 5. ANIMATED MOUNTAIN, RIVER & FOREST CANVAS WORLD (6 STAGES)
+    // =========================================================================
+    function startWorldCanvasLoop() {
+      if (canvasRafId) cancelAnimationFrame(canvasRafId);
+      function loop() {
+        const canvas = document.getElementById('questCanvas');
+        if (!canvas) {
+          canvasRafId = null;
+          return;
+        }
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const targetH = window.innerWidth >= 640 ? 330 : 250;
+        if (canvas.width !== Math.floor(rect.width) || canvas.height !== targetH) {
+          canvas.width = Math.max(300, Math.floor(rect.width));
+          canvas.height = targetH;
+        }
+        drawQuestWorld(canvas);
+        canvasRafId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function drawQuestWorld(canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      worldAnim.tick += 0.04;
+
+      if (worldAnim.stumbleShake > 0) worldAnim.stumbleShake *= 0.88;
+      const shakeX = worldAnim.stumbleShake > 0.2 ? Math.sin(worldAnim.tick * 25) * worldAnim.stumbleShake : 0;
+
+      ctx.save();
+      ctx.translate(shakeX, 0);
+
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#bae6fd');
+      sky.addColorStop(0.55, '#fef3c7');
+      sky.addColorStop(1, '#bbf7d0');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sun
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(W * 0.88, H * 0.18, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant mountains
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.65);
+      ctx.lineTo(W * 0.18, H * 0.32);
+      ctx.lineTo(W * 0.36, H * 0.65);
+      ctx.lineTo(W * 0.56, H * 0.26);
+      ctx.lineTo(W * 0.78, H * 0.65);
+      ctx.lineTo(W * 0.92, H * 0.22);
+      ctx.lineTo(W, H * 0.55);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rolling green hills
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.68);
+      ctx.quadraticCurveTo(W * 0.3, H * 0.55, W * 0.6, H * 0.68);
+      ctx.quadraticCurveTo(W * 0.85, H * 0.76, W, H * 0.62);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // River stream around Stage 3
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.40, H * 0.62);
+      ctx.quadraticCurveTo(W * 0.46, H * 0.80, W * 0.38, H);
+      ctx.lineTo(W * 0.47, H);
+      ctx.quadraticCurveTo(W * 0.53, H * 0.80, W * 0.45, H * 0.62);
+      ctx.closePath();
+      ctx.fill();
+
+      // Decorative pine trees
+      const trees = [0.12, 0.24, 0.31, 0.58, 0.70, 0.82];
+      trees.forEach((tx, idx) => {
+        const x = W * tx;
+        const y = H * (0.64 + (idx % 2) * 0.05);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 28);
+        ctx.lineTo(x - 13, y);
+        ctx.lineTo(x + 13, y);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 6 Stage Waypoints
+      const waypoints = [
+        { x: W * 0.08, y: H * 0.78, label: "Т1: Тал" },
+        { x: W * 0.24, y: H * 0.73, label: "Т2: Ой" },
+        { x: W * 0.42, y: H * 0.75, label: "Т3: Мөрөн" },
+        { x: W * 0.59, y: H * 0.70, label: "Т4: Цөл" },
+        { x: W * 0.76, y: H * 0.58, label: "Т5: Даваа" },
+        { x: W * 0.91, y: H * 0.40, label: "Т6: Оргил 👑" }
+      ];
+
+      // Path line connecting 6 waypoints
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      waypoints.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw waypoint nodes
+      waypoints.forEach((pt, idx) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1c1917';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pt.label, pt.x, pt.y + 28);
+      });
+
+      function getPosOnPath(floatLvl) {
+        const clamped = Math.max(0, Math.min(5, floatLvl));
+        const i = Math.floor(clamped);
+        const frac = clamped - i;
+        if (i >= 5) return waypoints[5];
+        return {
+          x: waypoints[i].x + (waypoints[i + 1].x - waypoints[i].x) * frac,
+          y: waypoints[i].y + (waypoints[i + 1].y - waypoints[i].y) * frac
+        };
+      }
+
+      // Draw Avatars
+      if (multiRace.active && multiRace.players.length > 0) {
+        multiRace.players.forEach((pl, pIdx) => {
+          const targetIdx = pl.currentLevel - 1;
+          const cur = worldAnim.multiProgress[pl.studentId] ?? targetIdx;
+          const next = cur + (targetIdx - cur) * 0.12;
+          worldAnim.multiProgress[pl.studentId] = next;
+
+          const pos = getPosOnPath(next);
+          const offsetY = (pIdx % 2 === 0 ? -1 : 1) * Math.min(18, Math.floor((pIdx + 1) / 2) * 14);
+          const bob = Math.sin(worldAnim.tick * 2 + pIdx) * 3;
+          const isTurn = pIdx === multiRace.turnIdx;
+
+          if (isTurn) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y - 20 + offsetY + bob, 24, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.font = isTurn ? '32px sans-serif' : '25px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pl.avatar, pos.x, pos.y - 11 + offsetY + bob);
+
+          ctx.fillStyle = isTurn ? '#78350f' : '#334155';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText(pl.studentName.split('.').pop(), pos.x, pos.y - 38 + offsetY + bob);
+        });
+      } else {
+        worldAnim.targetProgress = game.currentLevel - 1;
+        worldAnim.progress += (worldAnim.targetProgress - worldAnim.progress) * 0.12;
+        const pos = getPosOnPath(worldAnim.progress);
+        const bob = Math.sin(worldAnim.tick * 2.2) * 3.5;
+
+        ctx.font = '38px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(game.avatar, pos.x, pos.y - 14 + bob);
+
+        ctx.fillStyle = '#78350f';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText(`${game.studentName} (Т${game.currentLevel})`, pos.x, pos.y - 46 + bob);
+      }
+
+      // Floating Score / Level Popups
+      worldAnim.floatPopups.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.font = '900 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, W * 0.5, H * 0.25 - (1 - p.alpha) * 35);
+        p.alpha -= 0.018;
+      });
+      worldAnim.floatPopups = worldAnim.floatPopups.filter(p => p.alpha > 0);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. GAME LOBBY, MULTI-RACE & DIFFERENTIATED GAMEPLAY VIEW
+    // =========================================================================
+    function renderGameView() {
+      const box = document.getElementById('mainContent');
+
+      if (!game.started) {
+        const classes = ['ALL', ...new Set(studentRoster.map(s => s.className))];
+        const filteredRoster = selectedClassFilter === 'ALL'
+          ? studentRoster
+          : studentRoster.filter(s => s.className === selectedClassFilter);
+
+        box.innerHTML = `
+          <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 pb-4">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold mb-1.5">
+                  🏔️ 1–6 ТҮВШНИЙ АДАПТИВ БАРТААТ УРАЛДААН (20 ОНОО)
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-stone-900">Түүхийн Бартаат Замаар Уралдаж Аялъя!</h2>
+                <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                  Даалгавраа давбал <b>+1 түвшин ахиж</b> оноо цуглуулна (дээд тал нь <b>20 оноо</b>). Бартаанд бүдэрвэл <b>1 түвшин доош буурна</b>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Topic & Class Filter -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <label class="block text-xs font-extrabold text-amber-950 uppercase">📚 1. Түүхийн сэдэв сонгох:</label>
+                <select onchange="selectedTopicFilter=this.value" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-bold text-stone-800">
+                  <option value="ALL" ${selectedTopicFilter==='ALL'?'selected':''}>🌐 Бүх сэдвээр холимог уралдах</option>
+                  ${topicsList.map(tp => `<option value="${tp}" ${selectedTopicFilter===tp?'selected':''}>${tp}</option>`).join('')}
+                </select>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                <label class="block text-xs font-extrabold text-stone-700 uppercase">🎭 2. Ганцаар тоглох үеийн дүр (Avatar):</label>
+                <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                  ${AVATAR_CATALOG.map(av => `
+                    <button type="button" onclick="selectedAvatar='${av.icon}'; renderGameView()" title="${av.label}"
+                      class="p-1.5 rounded-xl border transition ${selectedAvatar === av.icon ? 'bg-amber-100 border-amber-500 scale-105 shadow-xs' : 'bg-white border-stone-200 hover:bg-stone-100'}">
+                      <span class="text-xl">${av.icon}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Student Multi-Selection -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-stone-700 mr-1">👥 3. Оролцох сурагчид (${selectedStudentIds.length} сонгогдсон):</span>
+                  ${classes.map(c => `
+                    <button onclick="selectedClassFilter='${c}'; renderGameView()"
+                      class="px-3 py-1 rounded-xl text-xs font-bold ${selectedClassFilter === c ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}">
+                      ${c === 'ALL' ? 'Бүх анги' : c}
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="selectedStudentIds = ${JSON.stringify(filteredRoster.map(s => s.id))}; renderGameView()"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100">
+                    ✓ Бүгдийг сонгох
+                  </button>
+                  <button onclick="selectedStudentIds = []; renderGameView()"
+                    class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold hover:bg-stone-200">
+                    Цэвэрлэх
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${filteredRoster.map(st => {
+                  const isChecked = selectedStudentIds.includes(st.id);
+                  return `
+                    <div onclick="toggleSelectStudent('${st.id}')"
+                      class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${isChecked ? 'border-amber-500 bg-amber-50/80 shadow-xs' : 'border-stone-200 bg-white hover:border-amber-300'}">
+                      <div class="flex items-center gap-3">
+                        ${renderAvatarBadgeHTML(st.avatar, "w-10 h-10 text-xl")}
+                        <div>
+                          <div class="font-extrabold text-sm text-stone-900">${st.name}</div>
+                          <div class="text-xs text-stone-500">${st.className} анги • Идэвх: <b class="text-amber-700">${st.activityPoints || 0}</b></div>
+                        </div>
+                      </div>
+                      <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-5 h-5 accent-amber-600 pointer-events-none" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-stone-100">
+              <div class="text-xs text-stone-500">
+                Нийт асуултын сан: <b>${questionsBank.length} даалгавар</b> (Сонгох, Нөхөх, Дараалал, Холбох)
+              </div>
+              <button onclick="startGameSession()"
+                class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-stone-950 font-black text-sm sm:text-base shadow-lg transition">
+                🚀 ${selectedStudentIds.length > 1 ? `Уралдаан Эхлүүлэх (${selectedStudentIds.length} сурагч)` : 'Аялал Эхлүүлэх'}
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // ACTIVE GAMEPLAY VIEW
+      const lvl = LEVEL_META[game.currentLevel];
+      const q = game.activeQuestion;
+      const fb = game.lastFeedback;
+      const taskTypeLabel = !q ? '' : (
+        q.type === 'timeline' ? '⏳ Он цагийн дараалал угсрах'
+        : (q.type === 'matching' ? '🔗 Түүхэн баримт харгалзуулан холбох'
+          : (q.type === 'fill' ? '✍️ Түүхэн нэр томьёо нөхөх' : '☑️ Сонгох даалгавар'))
+      );
+
+      box.innerHTML = `
+        <div class="space-y-6">
+          <!-- Interactive Mountain/River/Forest Canvas -->
+          <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-amber-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-1 pb-3">
+              <div class="flex items-center gap-3">
+                ${renderAvatarBadgeHTML(game.avatar, "w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl")}
+                <div>
+                  <div class="font-black text-base sm:text-lg text-stone-900">
+                    ${game.studentName} <span class="text-xs sm:text-sm font-bold text-stone-500">(${game.className})</span>
+                  </div>
+                  <div class="text-xs sm:text-sm text-stone-600">${lvl.name} — <span class="font-bold text-amber-800">${lvl.bloom}</span></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${game.combo >= 2 ? `<span class="px-3.5 py-1.5 rounded-full bg-orange-100 text-orange-800 text-xs sm:text-sm font-black">🔥 ${game.combo}x Combo</span>` : ''}
+                <span class="px-4 py-2 rounded-2xl bg-amber-100 border border-amber-300 text-sm sm:text-base font-black text-amber-950">
+                  Оноо: ${Number(game.score).toFixed(1)} / 20
+                </span>
+                <button onclick="finishGameAndSaveReport()" class="px-4 py-2 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-extrabold shadow-xs">
+                  🏁 Дуусгах & Тайлан
+                </button>
+              </div>
+            </div>
+
+            <div class="w-full rounded-2xl overflow-hidden border-2 border-stone-200 shadow-inner">
+              <canvas id="questCanvas" height="330" class="w-full block"></canvas>
+            </div>
+
+            ${multiRace.active ? `
+              <div class="mt-3.5 flex flex-wrap gap-2">
+                ${multiRace.players.map((pl, idx) => `
+                  <div class="px-3.5 py-2 rounded-2xl border text-xs sm:text-sm flex items-center gap-2 ${idx === multiRace.turnIdx ? 'bg-amber-100 border-amber-500 font-black text-amber-950 shadow-xs' : 'bg-stone-50 border-stone-200 text-stone-600'}">
+                    <span class="text-base">${pl.avatar}</span>
+                    <span>${pl.studentName}</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-white font-bold">Т${pl.currentLevel} • ${Number(pl.score).toFixed(1)}/20</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Differentiated Question Card -->
+          ${q ? `
+            <div id="questionCardBox" class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 ${fb ? (fb.isCorrect ? 'border-emerald-400' : 'border-rose-400 shake-box') : 'border-amber-200'} space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-extrabold ${lvl.badge}">
+                    Түвшин ${game.currentLevel} / 6
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-stone-100 text-stone-800 text-xs sm:text-sm font-bold">
+                    ${taskTypeLabel}
+                  </span>
+                  <span class="text-xs sm:text-sm font-semibold text-stone-500">📚 ${q.topic}</span>
+                </div>
+                ${!fb && q.hint ? `
+                  <button onclick="game.showHint=!game.showHint; renderGameView()" class="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold">
+                    💡 Түүхэн сэжүүр
+                  </button>
+                ` : ''}
+              </div>
+
+              ${game.showHint && q.hint && !fb ? `
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950">
+                  💡 <b>Сэжүүр:</b> ${q.hint}
+                </div>
+              ` : ''}
+
+              <h3 class="text-lg sm:text-xl font-extrabold text-stone-900 leading-snug">${q.question}</h3>
+
+              ${renderQuestionInteractiveBody(q, fb)}
+
+              ${fb ? `
+                <div class="p-4 sm:p-5 rounded-2xl ${fb.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' : 'bg-rose-50 border border-rose-200 text-rose-950'} space-y-2.5">
+                  <div class="font-black text-base sm:text-lg">${fb.headline}</div>
+                  <p class="text-xs sm:text-sm leading-relaxed">${q.explanation || ''}</p>
+                  <div class="pt-1">
+                    <button onclick="proceedNextTurnOrQuestion()" class="px-6 py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-extrabold shadow-sm">
+                      ${multiRace.active ? '➡️ Дараагийн сурагчийн ээлж' : '➡️ Дараагийн бартаа руу'}
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      startWorldCanvasLoop();
+    }
+
+    function toggleSelectStudent(stId) {
+      if (selectedStudentIds.includes(stId)) {
+        selectedStudentIds = selectedStudentIds.filter(id => id !== stId);
+      } else {
+        selectedStudentIds.push(stId);
+      }
+      renderGameView();
+    }
+
+    function createBlankPlayerState(st, overrideAvatar = null) {
+      return {
+        started: true,
+        studentId: st.id,
+        studentName: st.name,
+        className: st.className,
+        avatar: overrideAvatar || st.avatar || "🐎",
+        currentLevel: 1,
+        highestLevel: 1,
+        score: 0,
+        combo: 0,
+        activityEarned: 0,
+        totalAnswered: 0,
+        totalCorrect: 0,
+        stumbleCount: 0,
+        askedIds: [],
+        levelStats: {
+          1: { asked: 0, correct: 0 },
+          2: { asked: 0, correct: 0 },
+          3: { asked: 0, correct: 0 },
+          4: { asked: 0, correct: 0 },
+          5: { asked: 0, correct: 0 },
+          6: { asked: 0, correct: 0 }
+        },
+        trajectory: [1],
+        logs: [],
+        activeQuestion: null,
+        interactiveWork: null,
+        lastFeedback: null,
+        showHint: false
+      };
+    }
+
+    function startGameSession() {
+      const pickedStudents = studentRoster.filter(s => selectedStudentIds.includes(s.id));
+      if (pickedStudents.length === 0) {
+        showToast("Хамгийн багадаа 1 сурагч сонгоно уу!", "⚠️");
+        return;
+      }
+
+      worldAnim.progress = 0;
+      worldAnim.targetProgress = 0;
+      worldAnim.multiProgress = {};
+      worldAnim.floatPopups = [];
+
+      if (pickedStudents.length === 1) {
+        multiRace = { active: false, players: [], turnIdx: 0 };
+        game = createBlankPlayerState(pickedStudents[0], selectedAvatar);
+      } else {
+        const players = pickedStudents.map(st => createBlankPlayerState(st));
+        multiRace = { active: true, players, turnIdx: 0 };
+        game = players[0];
+      }
+
+      pickNextQuestionForCurrentPlayer();
+      renderGameView();
+    }
+
+    function pickNextQuestionForCurrentPlayer() {
+      let pool = questionsBank.filter(q =>
+        q.level === game.currentLevel &&
+        !game.askedIds.includes(q.id) &&
+        (selectedTopicFilter === 'ALL' || q.topic === selectedTopicFilter)
+      );
+
+      if (pool.length === 0) {
+        pool = questionsBank.filter(q =>
+          q.level === game.currentLevel &&
+          (selectedTopicFilter === 'ALL' || q.topic === selectedTopicFilter)
+        );
+      }
+      if (pool.length === 0) {
+        pool = questionsBank.filter(q => q.level === game.currentLevel);
+      }
+      if (pool.length === 0) {
+        pool = [...questionsBank];
+      }
+
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      game.activeQuestion = picked;
+      game.lastFeedback = null;
+      game.showHint = false;
+
+      if (picked.type === 'timeline') {
+        const shuffled = [...picked.events].sort(() => Math.random() - 0.5);
+        game.interactiveWork = shuffled;
+      } else if (picked.type === 'matching') {
+        game.interactiveWork = picked.pairs.map(() => -1);
+      } else if (picked.type === 'fill') {
+        game.interactiveWork = "";
+      } else {
+        game.interactiveWork = null;
+      }
+    }
+
+    function renderQuestionInteractiveBody(q, fb) {
+      if (q.type === 'fill') {
+        const val = game.interactiveWork || "";
+        return `
+          <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3 text-sm sm:text-base leading-relaxed">
+            <div>
+              <span>${q.sentenceBefore || ''}</span>
+              <input type="text" id="fillBlankInp" value="${val.replace(/"/g, '&quot;')}" ${fb ? 'disabled' : ''}
+                onkeydown="if(event.key==='Enter') submitFillBlankAnswer()"
+                placeholder="Хариугаа бичнэ үү..."
+                class="mx-1.5 px-3.5 py-1.5 rounded-xl border-2 border-amber-400 bg-white font-extrabold text-amber-950 focus:outline-none focus:border-amber-600 w-48 sm:w-60" />
+              <span>${q.sentenceAfter || ''}</span>
+            </div>
+            ${fb && !fb.isCorrect ? `
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-700">✓ Зөв хариулт: ${q.answerKey}</div>
+            ` : ''}
+            ${!fb ? `
+              <div>
+                <button onclick="submitFillBlankAnswer()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-xs sm:text-sm shadow-xs">
+                  ✓ Хариултыг шалгах
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (q.type === 'timeline') {
+        const items = Array.isArray(game.interactiveWork) ? game.interactiveWork : q.events;
+        return `
+          <div class="space-y-2.5">
+            <p class="text-xs text-stone-500">⬆️ ⬇️ товчоор үйл явдлуудыг он цагийн зөв дараалалд оруулна уу:</p>
+            ${items.map((ev, idx) => `
+              <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border border-stone-200 bg-stone-50 text-xs sm:text-sm font-semibold">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-xl bg-amber-100 text-amber-900 font-black flex items-center justify-center">${idx + 1}</span>
+                  <span>${ev}</span>
+                </div>
+                ${!fb ? `
+                  <div class="flex gap-1.5 shrink-0">
+                    <button onclick="moveTimelineItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 disabled:opacity-30">⬆️</button>
+                    <button onclick="moveTimelineItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 disabled:opacity-30">⬇️</button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+            ${!fb ? `
+              <div class="pt-1">
+                <button onclick="submitTimelineAnswer()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-xs sm:text-sm">
+                  ✓ Дарааллыг шалгах
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (q.type === 'matching') {
+        const picks = Array.isArray(game.interactiveWork) ? game.interactiveWork : q.pairs.map(() => -1);
+        return `
+          <div class="space-y-3">
+            ${q.pairs.map((pair, idx) => `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center p-3.5 rounded-2xl border border-stone-200 bg-stone-50 text-xs sm:text-sm">
+                <div class="font-extrabold text-stone-900">${idx + 1}. ${pair.left}</div>
+                <select ${fb ? 'disabled' : ''} onchange="game.interactiveWork[${idx}]=parseInt(this.value)"
+                  class="px-3 py-2 rounded-xl border border-stone-300 bg-white font-semibold text-stone-800">
+                  <option value="-1">-- Харгалзах баримт сонгох --</option>
+                  ${q.pairs.map((pOpt, oIdx) => `
+                    <option value="${oIdx}" ${picks[idx] === oIdx ? 'selected' : ''}>${pOpt.right}</option>
+                  `).join('')}
+                </select>
+              </div>
+            `).join('')}
+            ${!fb ? `
+              <div class="pt-1">
+                <button onclick="submitMatchingAnswer()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-xs sm:text-sm">
+                  ✓ Холболтыг шалгах
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Default: Multiple Choice
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${(q.opts || []).map((opt, idx) => {
+            let btnStyle = "bg-stone-50 hover:bg-amber-50 border-stone-200 hover:border-amber-400 text-stone-900";
+            if (fb) {
+              if (idx === q.ans) btnStyle = "bg-emerald-100 border-emerald-500 text-emerald-950 font-extrabold";
+              else if (idx === fb.pickedIdx && !fb.isCorrect) btnStyle = "bg-rose-100 border-rose-400 text-rose-950";
+              else btnStyle = "bg-stone-50 border-stone-200 text-stone-400";
+            }
+            return `
+              <button onclick="submitChoiceAnswer(${idx})" ${fb ? 'disabled' : ''}
+                class="p-4 rounded-2xl border-2 text-left text-sm sm:text-base font-semibold transition flex items-center gap-3 ${btnStyle}">
+                <span class="w-8 h-8 rounded-xl bg-white border border-stone-200 flex items-center justify-center font-black text-xs shrink-0">
+                  ${['A', 'B', 'C', 'D'][idx]}
+                </span>
+                <span>${opt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function moveTimelineItem(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= game.interactiveWork.length) return;
+      const tmp = game.interactiveWork[idx];
+      game.interactiveWork[idx] = game.interactiveWork[target];
+      game.interactiveWork[target] = tmp;
+      renderGameView();
+    }
+
+    function submitChoiceAnswer(optIdx) {
+      if (game.lastFeedback) return;
+      const isOk = optIdx === game.activeQuestion.ans;
+      evaluateAnswerResult(isOk, optIdx);
+    }
+
+    function submitFillBlankAnswer() {
+      if (game.lastFeedback) return;
+      const q = game.activeQuestion;
+      const raw = (document.getElementById('fillBlankInp')?.value || "").trim().toLowerCase();
+      if (!raw) {
+        showToast("Хоосон зайд тохирох түүхэн нэр томьёог бичнэ үү!", "⚠️");
+        return;
+      }
+      game.interactiveWork = document.getElementById('fillBlankInp')?.value || "";
+      const keys = (q.acceptKeywords && q.acceptKeywords.length)
+        ? q.acceptKeywords.map(k => k.toLowerCase().trim())
+        : [String(q.answerKey || "").toLowerCase().trim()];
+      const isOk = keys.some(k => raw === k || raw.includes(k));
+      evaluateAnswerResult(isOk, -1);
+    }
+
+    function submitTimelineAnswer() {
+      if (game.lastFeedback) return;
+      const q = game.activeQuestion;
+      const isOk = game.interactiveWork.every((ev, idx) => ev === q.events[idx]);
+      evaluateAnswerResult(isOk, -1);
+    }
+
+    function submitMatchingAnswer() {
+      if (game.lastFeedback) return;
+      if (game.interactiveWork.includes(-1)) {
+        showToast("Бүх мөрийн харгалзах баримтыг сонгоно уу!", "⚠️");
+        return;
+      }
+      const isOk = game.interactiveWork.every((val, idx) => val === idx);
+      evaluateAnswerResult(isOk, -1);
+    }
+
+    function evaluateAnswerResult(isCorrect, pickedIdx) {
+      const q = game.activeQuestion;
+      const prevLevel = game.currentLevel;
+      game.totalAnswered += 1;
+      if (!game.askedIds.includes(q.id)) game.askedIds.push(q.id);
+      if (game.levelStats[prevLevel]) game.levelStats[prevLevel].asked += 1;
+
+      if (isCorrect) {
+        game.totalCorrect += 1;
+        game.combo += 1;
+        game.activityEarned += 10;
+        if (game.levelStats[prevLevel]) game.levelStats[prevLevel].correct += 1;
+
+        const basePts = LEVEL_META[prevLevel]?.points || 2.5;
+        const comboBonus = game.combo >= 2 ? 0.5 : 0;
+        game.score = Math.min(20, Number((game.score + basePts + comboBonus).toFixed(1)));
+
+        if (game.currentLevel < 6) {
+          game.currentLevel += 1;
+        }
+        if (game.currentLevel > game.highestLevel) {
+          game.highestLevel = game.currentLevel;
+        }
+
+        playGameTone('win');
+        launchConfetti();
+        worldAnim.floatPopups.push({
+          text: `+${(basePts + comboBonus).toFixed(1)} оноо • Түвшин ${game.currentLevel}!`,
+          alpha: 1,
+          color: '#047857'
+        });
+
+        game.lastFeedback = {
+          isCorrect: true,
+          pickedIdx,
+          headline: prevLevel < 6
+            ? `🎉 Амжилттай давлаа! Түвшин ${game.currentLevel} рүү ахилаа (+${(basePts + comboBonus).toFixed(1)} оноо)`
+            : `👑 Хаадын Алтан Оргилыг эзэллээ! (+${(basePts + comboBonus).toFixed(1)} оноо)`
+        };
+      } else {
+        game.combo = 0;
+        game.stumbleCount += 1;
+        game.activityEarned += 5;
+
+        if (game.currentLevel > 1) {
+          game.currentLevel -= 1;
+        }
+
+        playGameTone('lose');
+        worldAnim.stumbleShake = 12;
+        worldAnim.floatPopups.push({
+          text: `💥 Бүдэрлээ! Түвшин ${game.currentLevel} рүү буурлаа`,
+          alpha: 1,
+          color: '#be123c'
+        });
+
+        game.lastFeedback = {
+          isCorrect: false,
+          pickedIdx,
+          headline: prevLevel > 1
+            ? `💥 Бартаанд бүдэрлээ! Түвшин ${game.currentLevel} руу доош буурлаа.`
+            : `💥 Бартаанд бүдэрлээ! 1-р түвшинд дахин бататгаарай.`
+        };
+      }
+
+      game.trajectory.push(game.currentLevel);
+      game.logs.push({
+        step: game.totalAnswered,
+        topic: q.topic,
+        taskType: q.type || 'choice',
+        question: q.question,
+        fromLevel: prevLevel,
+        toLevel: game.currentLevel,
+        isCorrect
+      });
+
+      renderGameView();
+    }
+
+    function proceedNextTurnOrQuestion() {
+      if (multiRace.active && multiRace.players.length > 0) {
+        multiRace.turnIdx = (multiRace.turnIdx + 1) % multiRace.players.length;
+        game = multiRace.players[multiRace.turnIdx];
+      }
+      pickNextQuestionForCurrentPlayer();
+      renderGameView();
+    }
+
+    function finishGameAndSaveReport() {
+      const playersToSave = multiRace.active && multiRace.players.length > 0
+        ? multiRace.players
+        : [game];
+
+      playersToSave.forEach(pl => {
+        const stObj = studentRoster.find(s => s.id === pl.studentId);
+        if (stObj) {
+          stObj.activityPoints = (stObj.activityPoints || 0) + (pl.activityEarned || 0);
+        }
+        allStudentReports.unshift({
+          id: "rep_" + Date.now() + "_" + pl.studentId,
+          date: new Date().toLocaleString('mn-MN'),
+          studentId: pl.studentId,
+          studentName: pl.studentName,
+          className: pl.className,
+          avatar: pl.avatar,
+          finalLevel: pl.currentLevel,
+          highestLevel: pl.highestLevel,
+          score: Number(pl.score || 0).toFixed(1),
+          activityEarned: pl.activityEarned || 0,
+          totalAnswered: pl.totalAnswered,
+          totalCorrect: pl.totalCorrect,
+          stumbleCount: pl.stumbleCount,
+          trajectory: [...pl.trajectory],
+          logs: [...pl.logs]
+        });
+      });
+
+      saveAllStorage();
+      game.started = false;
+      multiRace.active = false;
+      showToast("Тоглолтын үр дүн, идэвхийн оноо болон эрдэм шинжилгээний тайлан хадгалагдлаа!", "📊");
+      switchMainView('report');
+    }
+
+    // =========================================================================
+    // 7. ACTIVITY LEADERBOARD VIEW
+    // =========================================================================
+    function renderLeaderboardView() {
+      const sorted = [...studentRoster].sort((a, b) => (b.activityPoints || 0) - (a.activityPoints || 0));
+      document.getElementById('mainContent').innerHTML = `
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+            <div>
+              <h2 class="text-2xl font-black text-stone-900">⭐ Сурагчдын Идэвхийн Онооны Самбар</h2>
+              <p class="text-xs sm:text-sm text-stone-500">Бартаа давбал +10 идэвхийн оноо, оролцоод алдвал +5 идэвхийн оноо хуримтлагдана.</p>
+            </div>
+            <button onclick="switchMainView('game')" class="px-4 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs sm:text-sm font-extrabold">
+              🎮 Тоглоом руу буцах
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${sorted.map((st, idx) => `
+              <div class="p-4 rounded-2xl border ${idx === 0 ? 'border-amber-400 bg-amber-50/70' : 'border-stone-200 bg-stone-50'} flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-xl bg-stone-900 text-white font-black text-xs flex items-center justify-center">#${idx + 1}</span>
+                  ${renderAvatarBadgeHTML(st.avatar, "w-11 h-11 text-xl")}
+                  <div>
+                    <div class="font-extrabold text-sm sm:text-base text-stone-900">${st.name}</div>
+                    <div class="text-xs text-stone-500">${st.className} анги</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg sm:text-xl font-black text-amber-700">${st.activityPoints || 0} оноо</div>
+                  <div class="text-[11px] text-stone-400">Нийт идэвх</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. RESEARCH REPORT VIEW (TRAJECTORY SVG + 20-POINT EVALUATION)
+    // =========================================================================
+    function renderReportView() {
+      const latest = allStudentReports[0];
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+              <div>
+                <h2 class="text-2xl font-black text-stone-900">📊 Эрдэм Шинжилгээний Судалгааны Тайлан</h2>
+                <p class="text-xs sm:text-sm text-stone-500">Сурагчдын 1–6 түвшний шилжилтийн замнал, 20 онооны үнэлгээ ба даалгаврын гүйцэтгэл</p>
+              </div>
+              <div class="flex flex-wrap gap-2 no-print">
+                <button onclick="exportReportsCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold">📥 Excel (CSV) татах</button>
+                <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs sm:text-sm font-bold">🖨️ Тайлан хэвлэх</button>
+              </div>
+            </div>
+
+            ${latest ? `
+              <div class="p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    ${renderAvatarBadgeHTML(latest.avatar, "w-12 h-12 text-2xl")}
+                    <div>
+                      <div class="font-black text-lg text-stone-900">${latest.studentName} (${latest.className})</div>
+                      <div class="text-xs text-stone-500">Огноо: ${latest.date}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
+                    <span class="px-3.5 py-1.5 rounded-xl bg-white border font-black text-amber-900">Үнэлгээ: ${latest.score} / 20</span>
+                    <span class="px-3.5 py-1.5 rounded-xl bg-white border font-bold text-emerald-700">Дээд түвшин: Т${latest.highestLevel}</span>
+                    <span class="px-3.5 py-1.5 rounded-xl bg-white border font-bold text-rose-700">Бүдэрсэн: ${latest.stumbleCount} удаа</span>
+                  </div>
+                </div>
+
+                <!-- SVG Trajectory Graph (1-6 Levels) -->
+                <div class="bg-white p-4 rounded-2xl border border-stone-200">
+                  <div class="text-xs font-extrabold text-stone-700 mb-2">📈 Түвшин ахиж ба буурсан замнал (Adaptive Trajectory 1–6):</div>
+                  ${buildTrajectorySvg(latest.trajectory || [1])}
+                </div>
+
+                <!-- Step Logs -->
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs sm:text-sm text-left border-collapse bg-white rounded-xl overflow-hidden">
+                    <thead class="bg-stone-100 text-stone-700">
+                      <tr>
+                        <th class="p-2.5 border">#</th>
+                        <th class="p-2.5 border">Сэдэв</th>
+                        <th class="p-2.5 border">Төрөл</th>
+                        <th class="p-2.5 border">Үр дүн</th>
+                        <th class="p-2.5 border">Шилжилт</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${(latest.logs || []).map(lg => {
+                        const tName = lg.taskType === 'timeline' ? '⏳ Дараалал'
+                          : (lg.taskType === 'matching' ? '🔗 Холбох'
+                            : (lg.taskType === 'fill' ? '✍️ Нөхөх' : '☑️ Тест'));
+                        return `
+                          <tr>
+                            <td class="p-2.5 border font-bold">${lg.step}</td>
+                            <td class="p-2.5 border">${lg.topic}</td>
+                            <td class="p-2.5 border font-semibold">${tName}</td>
+                            <td class="p-2.5 border font-bold ${lg.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                              ${lg.isCorrect ? '✅ Давсан' : '💥 Бүдэрсэн'}
+                            </td>
+                            <td class="p-2.5 border font-bold">Т${lg.fromLevel} → Т${lg.toLevel}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : `
+              <div class="p-8 text-center text-stone-400 border-2 border-dashed border-stone-200 rounded-2xl">
+                Одоогоор тоглож дуусгасан тайлан алга байна. Тоглоом тоглоод <b>«🏁 Дуусгах & Тайлан»</b> товчийг дарна уу.
+              </div>
+            `}
+
+            <!-- All Historical Reports Table -->
+            ${allStudentReports.length > 0 ? `
+              <div class="space-y-2 pt-2">
+                <h3 class="font-extrabold text-sm text-stone-800">Нийт бүртгэгдсэн тоглолтын түүх (${allStudentReports.length})</h3>
+                <div class="overflow-x-auto border border-stone-200 rounded-2xl">
+                  <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                    <thead class="bg-stone-100 text-stone-800">
+                      <tr>
+                        <th class="p-3 border-b">Анги</th>
+                        <th class="p-3 border-b">Сурагч</th>
+                        <th class="p-3 border-b">Оноо (20)</th>
+                        <th class="p-3 border-b">Хүрсэн түвшин</th>
+                        <th class="p-3 border-b">Зөв / Нийт</th>
+                        <th class="p-3 border-b">Буурсан</th>
+                        <th class="p-3 border-b">Огноо</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-200">
+                      ${allStudentReports.map(r => `
+                        <tr>
+                          <td class="p-3 font-bold">${r.className}</td>
+                          <td class="p-3 font-semibold">${r.avatar} ${r.studentName}</td>
+                          <td class="p-3 font-black text-amber-800">${r.score} / 20</td>
+                          <td class="p-3 font-bold text-emerald-700">Түвшин ${r.highestLevel}</td>
+                          <td class="p-3">${r.totalCorrect} / ${r.totalAnswered}</td>
+                          <td class="p-3 text-rose-600 font-bold">${r.stumbleCount}</td>
+                          <td class="p-3 text-xs text-stone-500">${r.date}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTrajectorySvg(traj) {
+      const W = 640, H = 150, padX = 40, padY = 20;
+      const stepW = traj.length > 1 ? (W - padX * 2) / (traj.length - 1) : 0;
+      const getY = (lvl) => H - padY - ((lvl - 1) / 5) * (H - padY * 2);
+
+      let grid = '';
+      for (let l = 1; l <= 6; l++) {
+        const y = getY(l);
+        grid += `<line x1="${padX}" y1="${y}" x2="${W - padX}" y2="${y}" stroke="#e7e5e4" stroke-dasharray="4" />`;
+        grid += `<text x="12" y="${y + 4}" font-size="10" fill="#78716c" font-weight="bold">Т${l}</text>`;
+      }
+
+      const pts = traj.map((lvl, i) => `${padX + i * stepW},${getY(lvl)}`).join(' ');
+      const dots = traj.map((lvl, i) => {
+        const cx = padX + i * stepW;
+        const cy = getY(lvl);
+        return `<circle cx="${cx}" cy="${cy}" r="5" fill="#d97706" stroke="#ffffff" stroke-width="2" />`;
+      }).join('');
+
+      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-36">${grid}<polyline fill="none" stroke="#f59e0b" stroke-width="3" points="${pts}" />${dots}</svg>`;
+    }
+
+    function exportReportsCSV() {
+      if (!allStudentReports.length) return showToast("Татах тайлан алга байна.", "⚠️");
+      let csv = "\uFEFFАнги,Сурагч,Оноо (20),Дээд түвшин,Зөв,Нийт асуулт,Буурсан тоо,Идэвхийн оноо,Огноо\n";
+      allStudentReports.forEach(r => {
+        csv += `"${r.className}","${r.studentName}","${r.score}","Түвшин ${r.highestLevel}","${r.totalCorrect}","${r.totalAnswered}","${r.stumbleCount}","${r.activityEarned}","${r.date}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Tuuhiin_Ayalal_Tailan_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+    }
+
+    // =========================================================================
+    // 9. TEACHER DASHBOARD (PROTECTED BY PASSCODE)
+    // =========================================================================
+    let editingQuestionId = null;
+    let newQTypeSelect = 'choice';
+    let qFormLevelSelect = 1;
+    let teacherQuestionLevelFilter = 'ALL';
+
+    function renderTeacherView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-black text-stone-900">👩‍🏫 Багшийн Удирдлагын Самбар</h2>
+              <p class="text-xs text-stone-500">Сурагч нэмэх/засах, түүхийн сэдэв удирдах, 1–6 түвшний асуулт оруулах, өгөгдлийн сан холбох</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="lockTeacherSession()" class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold">
+                🔒 Түгжих & Гарах
+              </button>
+              <button onclick="switchMainView('game')" class="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold hover:bg-stone-50">
+                ← Тоглоом руу буцах
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="teacherSubTab='roster'; renderTeacherView()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${teacherSubTab==='roster'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+              👥 Анги & Сурагч (${studentRoster.length})
+            </button>
+            <button onclick="teacherSubTab='topics'; renderTeacherView()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${teacherSubTab==='topics'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+              📚 Сэдэв удирдах (${topicsList.length})
+            </button>
+            <button onclick="teacherSubTab='questions'; renderTeacherView()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${teacherSubTab==='questions'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+              📝 Асуулт оруулах & засах (${questionsBank.length})
+            </button>
+            <button onclick="teacherSubTab='db'; renderTeacherView()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${teacherSubTab==='db'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+              ☁️ Өгөгдлийн сан (${isCloudLive ? '🟢 Холбогдсон' : 'Локал'})
+            </button>
+          </div>
+
+          <div id="teacherSubBody"></div>
+        </div>
+      `;
+
+      const sub = document.getElementById('teacherSubBody');
+      if (teacherSubTab === 'roster') {
+        sub.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center gap-2">
+              <input type="text" id="tNewClass" placeholder="Анги (8А)" class="px-3 py-2 rounded-xl border border-stone-300 text-xs w-24 bg-white">
+              <input type="text" id="tNewName" placeholder="Сурагчийн овог, нэр..." class="px-3 py-2 rounded-xl border border-stone-300 text-xs flex-1 min-w-[160px] bg-white">
+              <select id="tNewAvatar" class="px-3 py-2 rounded-xl border border-stone-300 text-xs bg-white">
+                ${AVATAR_CATALOG.map(av => `<option value="${av.icon}">${av.icon} ${av.label}</option>`).join('')}
+              </select>
+              <button onclick="teacherAddStudent()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Сурагч нэмэх</button>
+            </div>
+            <div class="space-y-2">
+              ${studentRoster.map((st, idx) => `
+                <div class="p-3 rounded-2xl border border-stone-200 bg-stone-50 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="editStAv_${idx}" class="px-2 py-1 rounded-lg border bg-white text-sm">
+                      ${AVATAR_CATALOG.map(av => `<option value="${av.icon}" ${st.avatar===av.icon?'selected':''}>${av.icon}</option>`).join('')}
+                    </select>
+                    <input type="text" id="editStCls_${idx}" value="${st.className}" class="w-16 px-2 py-1 rounded-lg border bg-white font-bold">
+                    <input type="text" id="editStName_${idx}" value="${st.name}" class="w-40 sm:w-48 px-2.5 py-1 rounded-lg border bg-white font-semibold">
+                    <span class="text-xs text-stone-500">Идэвх:</span>
+                    <input type="number" id="editStPts_${idx}" value="${st.activityPoints || 0}" class="w-16 px-2 py-1 rounded-lg border bg-white font-bold text-amber-800">
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="teacherSaveStudentEdit(${idx})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">✓ Хадгалах</button>
+                    <button onclick="teacherPlaySingleStudent(${idx})" class="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold text-xs">🎮 Тоглуулах</button>
+                    <button onclick="teacherDeleteStudent(${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs">🗑️ Хасах</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (teacherSubTab === 'topics') {
+        sub.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-2">
+              <input type="text" id="newTopicInp" placeholder="Шинэ сэдвийн нэр..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm bg-white">
+              <button onclick="teacherAddTopic()" class="px-4 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs sm:text-sm font-extrabold">+ Сэдэв нэмэх</button>
+            </div>
+            <div class="space-y-2">
+              ${topicsList.map((tp, idx) => `
+                <div class="p-3 rounded-2xl border border-stone-200 bg-stone-50 flex items-center justify-between gap-2">
+                  <input type="text" id="editTopicInp_${idx}" value="${tp.replace(/"/g, '&quot;')}" class="flex-1 px-3 py-1.5 rounded-xl border bg-white text-xs sm:text-sm font-semibold">
+                  <div class="flex gap-1.5">
+                    <button onclick="teacherRenameTopic(${idx})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">✓ Засах</button>
+                    <button onclick="teacherDeleteTopic(${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">🗑️ Устгах</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (teacherSubTab === 'questions') {
+        const editObj = editingQuestionId ? questionsBank.find(x => x.id === editingQuestionId) : null;
+        const formType = editObj ? (editObj.type || 'choice') : newQTypeSelect;
+        const currentFormLvl = editObj ? (editObj.level || 1) : qFormLevelSelect;
+        const lvlGuide = LEVEL_META[currentFormLvl] || LEVEL_META[1];
+
+        const visibleQuestions = teacherQuestionLevelFilter === 'ALL'
+          ? questionsBank
+          : questionsBank.filter(q => String(q.level) === String(teacherQuestionLevelFilter));
+
+        sub.innerHTML = `
+          <div class="space-y-5">
+            <div class="p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-extrabold text-sm sm:text-base text-stone-900">${editObj ? '✏️ Даалгавар засварлах' : '➕ Блумын таксономиор шинэ даалгавар зохиох'}</h4>
+                ${editObj ? `<button onclick="editingQuestionId=null; renderTeacherView()" class="text-xs text-rose-600 font-bold">✕ Засахыг болих</button>` : ''}
+              </div>
+
+              <!-- Bloom's Taxonomy Level Guide Banner -->
+              <div class="p-3.5 rounded-xl border ${lvlGuide.badge} text-xs space-y-1">
+                <div class="font-black">${lvlGuide.bloom} — ${lvlGuide.name} (${lvlGuide.points} оноо)</div>
+                <div>🎯 <b>Танин мэдэхүйн зорилго:</b> ${lvlGuide.bloomDesc} &nbsp;|&nbsp; 💡 <b>Тохиромжтой хэлбэр:</b> ${lvlGuide.suggestedType}</div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label class="block font-bold text-stone-600 mb-1">Блумын түвшин (1–6):</label>
+                  <select id="qFormLevel" onchange="if(!editingQuestionId){ qFormLevelSelect=parseInt(this.value,10); renderTeacherView(); }" class="w-full px-3 py-2 rounded-xl border bg-white font-bold">
+                    ${[1,2,3,4,5,6].map(l => `<option value="${l}" ${currentFormLvl===l?'selected':''}>Т${l}: ${LEVEL_META[l].bloom.replace('Блум ', '')}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-600 mb-1">Түүхийн сэдэв:</label>
+                  <select id="qFormTopic" class="w-full px-3 py-2 rounded-xl border bg-white font-bold">
+                    ${topicsList.map(tp => `<option value="${tp.replace(/"/g, '&quot;')}" ${(editObj?.topic||topicsList[0])===tp?'selected':''}>${tp}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-600 mb-1">Даалгаврын төрөл:</label>
+                  <select id="qFormType" onchange="if(!editingQuestionId){ newQTypeSelect=this.value; renderTeacherView(); }" ${editObj?'disabled':''} class="w-full px-3 py-2 rounded-xl border bg-white font-bold">
+                    <option value="choice" ${formType==='choice'?'selected':''}>☑️ Сонгох тест</option>
+                    <option value="fill" ${formType==='fill'?'selected':''}>✍️ Хоосон зай нөхөх</option>
+                    <option value="timeline" ${formType==='timeline'?'selected':''}>⏳ Он цагийн дараалал</option>
+                    <option value="matching" ${formType==='matching'?'selected':''}>🔗 Баримт холбох</option>
+                  </select>
+                </div>
+              </div>
+              <input type="text" id="qFormText" value="${editObj ? editObj.question.replace(/"/g, '&quot;') : ''}" placeholder="Даалгаврын асуулт, өгүүлбэрийг бичнэ үү..." class="w-full px-3.5 py-2.5 rounded-xl border bg-white text-xs sm:text-sm font-semibold">
+              ${formType === 'choice' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  ${[0,1,2,3].map(i => `
+                    <div class="flex items-center gap-1.5">
+                      <input type="radio" name="qFormAns" value="${i}" ${(editObj?.ans ?? 0)===i?'checked':''}>
+                      <input type="text" id="qFormOpt_${i}" value="${editObj?.opts?.[i] ? editObj.opts[i].replace(/"/g, '&quot;') : ''}" placeholder="Хувилбар ${i+1} (Зөв хариултын өмнөх дугуйг сонгоно уу)" class="flex-1 px-2.5 py-1.5 rounded-lg border bg-white">
+                    </div>
+                  `).join('')}
+                </div>
+              ` : formType === 'fill' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <input type="text" id="qFormBefore" value="${(editObj?.sentenceBefore || '').replace(/"/g, '&quot;')}" placeholder="Өмнөх өгүүлбэр..." class="px-2.5 py-1.5 rounded-lg border bg-white">
+                  <input type="text" id="qFormAnswerKey" value="${(editObj?.answerKey || '').replace(/"/g, '&quot;')}" placeholder="Нөхөх зөв үг / нэр томьёо..." class="px-2.5 py-1.5 rounded-lg border bg-white font-bold text-emerald-800">
+                  <input type="text" id="qFormAfter" value="${(editObj?.sentenceAfter || '').replace(/"/g, '&quot;')}" placeholder="Дараах өгүүлбэр..." class="px-2.5 py-1.5 rounded-lg border bg-white">
+                </div>
+              ` : formType === 'timeline' ? `
+                <textarea id="qFormTimeline" rows="3" placeholder="Он цагийн ЗӨВ дарааллаар мөр бүрд 1 үйл явдал бичнэ үү (Тоглоом дээр автоматаар холигдож гарна)..." class="w-full px-3 py-2 rounded-xl border bg-white text-xs">${editObj?.events ? editObj.events.join('\n') : ''}</textarea>
+              ` : `
+                <textarea id="qFormMatching" rows="3" placeholder="Мөр бүрд Зүүн :: Баруун хэлбэрээр бичнэ үү (жнь: Чингис хаан :: Их Монгол Улс)..." class="w-full px-3 py-2 rounded-xl border bg-white text-xs">${editObj?.pairs ? editObj.pairs.map(p => p.left + ' :: ' + p.right).join('\n') : ''}</textarea>
+              `}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <input type="text" id="qFormHint" value="${(editObj?.hint || '').replace(/"/g, '&quot;')}" placeholder="Түүхэн сэжүүр (заавал биш)..." class="px-3 py-2 rounded-xl border bg-white">
+                <input type="text" id="qFormExp" value="${(editObj?.explanation || '').replace(/"/g, '&quot;')}" placeholder="Зөв хариултын тайлбар..." class="px-3 py-2 rounded-xl border bg-white">
+              </div>
+              <button onclick="teacherSaveQuestionForm()" class="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-extrabold">
+                ${editObj ? '💾 Өөрчлөлтийг хадгалах' : '+ Даалгавар бүртгэх'}
+              </button>
+            </div>
+
+            <!-- Filter by Bloom's Level -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-extrabold text-stone-700 mr-1">🔍 Түвшингээр шүүх:</span>
+              <button onclick="teacherQuestionLevelFilter='ALL'; renderTeacherView()"
+                class="px-3 py-1 rounded-xl text-xs font-bold ${teacherQuestionLevelFilter==='ALL'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+                Бүгд (${questionsBank.length})
+              </button>
+              ${[1,2,3,4,5,6].map(l => {
+                const cnt = questionsBank.filter(x => x.level === l).length;
+                return `
+                  <button onclick="teacherQuestionLevelFilter=${l}; renderTeacherView()"
+                    class="px-3 py-1 rounded-xl text-xs font-bold ${String(teacherQuestionLevelFilter)===String(l)?'bg-amber-500 text-stone-950':'bg-stone-100 text-stone-700'}">
+                    Т${l} (${cnt})
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="space-y-2">
+              ${visibleQuestions.map((qItem) => {
+                const realIdx = questionsBank.findIndex(x => x.id === qItem.id);
+                const lInfo = LEVEL_META[qItem.level] || LEVEL_META[1];
+                return `
+                  <div class="p-3.5 rounded-2xl border border-stone-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="space-y-1 flex-1 min-w-[220px]">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2.5 py-0.5 rounded-full border font-extrabold ${lInfo.badge}">Т${qItem.level} • ${lInfo.bloom.replace('Блум ', '')}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 font-bold">${qItem.type || 'choice'}</span>
+                        <span class="text-stone-500 font-medium">${qItem.topic}</span>
+                      </div>
+                      <div class="font-bold text-stone-900 text-sm">${qItem.question}</div>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button onclick="teacherStartEditQuestion(${realIdx})" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold">✏️ Засах</button>
+                      <button onclick="teacherDeleteQuestion(${realIdx})" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">🗑️ Устгах</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (teacherSubTab === 'db') {
+        sub.innerHTML = `
+          <div class="p-5 rounded-2xl bg-blue-50 border border-blue-200 space-y-3 text-xs sm:text-sm">
+            <h4 class="font-extrabold text-blue-950 text-base">☁️ Firebase Firestore Өгөгдлийн Сан Холбох</h4>
+            <p class="text-blue-900">Код засахгүйгээр Firebase төслийн мэдээллээ оруулаад хадгалбал сэдэв, асуулт, сурагчдын оноо болон тайлангууд үүлэн санд хадгалагдана:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input type="text" id="hFbKey" value="${customFbConfig.apiKey || ''}" placeholder="apiKey" class="px-3 py-2 rounded-xl border bg-white text-xs">
+              <input type="text" id="hFbProj" value="${customFbConfig.projectId || ''}" placeholder="projectId" class="px-3 py-2 rounded-xl border bg-white text-xs">
+              <input type="text" id="hFbDom" value="${customFbConfig.authDomain || ''}" placeholder="authDomain" class="px-3 py-2 rounded-xl border bg-white text-xs">
+              <input type="text" id="hFbApp" value="${customFbConfig.appId || ''}" placeholder="appId" class="px-3 py-2 rounded-xl border bg-white text-xs">
+            </div>
+            <button onclick="saveHistoryFirebaseCfg()" class="px-5 py-2.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">🔌 Холбох & Хадгалах</button>
+          </div>
+        `;
+      }
+    }
+
+    function teacherPlaySingleStudent(idx) {
+      const st = studentRoster[idx];
+      if (!st) return;
+      selectedStudentIds = [st.id];
+      switchMainView('game');
+      startGameSession();
+    }
+
+    function teacherStartEditQuestion(idx) {
+      const qItem = questionsBank[idx];
+      if (!qItem) return;
+      editingQuestionId = qItem.id;
+      renderTeacherView();
+    }
+
+    function teacherAddStudent() {
+      const cls = (document.getElementById('tNewClass')?.value || "").trim() || "8А";
+      const name = (document.getElementById('tNewName')?.value || "").trim();
+      const av = document.getElementById('tNewAvatar')?.value || "🐎";
+      if (!name) return showToast("Сурагчийн овог, нэрийг бичнэ үү!", "⚠️");
+      studentRoster.push({ id: "st_" + Date.now(), className: cls, name, avatar: av, activityPoints: 0 });
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`<b>${name} (${cls})</b> сурагч нэмэгдлээ!`, "✅");
+    }
+
+    function teacherSaveStudentEdit(idx) {
+      const st = studentRoster[idx];
+      if (!st) return;
+      st.avatar = document.getElementById('editStAv_' + idx).value;
+      st.className = document.getElementById('editStCls_' + idx).value.trim() || st.className;
+      st.name = document.getElementById('editStName_' + idx).value.trim() || st.name;
+      st.activityPoints = parseInt(document.getElementById('editStPts_' + idx).value, 10) || 0;
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Сурагчийн мэдээлэл шинэчлэгдлээ!", "✅");
+    }
+
+    function teacherDeleteStudent(idx) {
+      studentRoster.splice(idx, 1);
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Сурагч хасагдлаа.", "🗑️");
+    }
+
+    function teacherAddTopic() {
+      const val = (document.getElementById('newTopicInp')?.value || "").trim();
+      if (!val) return showToast("Сэдвийн нэр оруулна уу!", "⚠️");
+      topicsList.push(val);
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Шинэ сэдэв нэмэгдлээ!", "📚");
+    }
+
+    function teacherRenameTopic(idx) {
+      const val = (document.getElementById('editTopicInp_' + idx)?.value || "").trim();
+      if (!val) return;
+      const oldName = topicsList[idx];
+      topicsList[idx] = val;
+      questionsBank.forEach(q => { if (q.topic === oldName) q.topic = val; });
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Сэдвийн нэр шинэчлэгдлээ!", "✏️");
+    }
+
+    function teacherDeleteTopic(idx) {
+      if (topicsList.length <= 1) return showToast("Хамгийн багадаа 1 сэдэв үлдэх ёстой!", "⚠️");
+      topicsList.splice(idx, 1);
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Сэдэв устгагдлаа.", "🗑️");
+    }
+
+    function teacherSaveQuestionForm() {
+      const level = parseInt(document.getElementById('qFormLevel').value, 10) || 1;
+      const topic = document.getElementById('qFormTopic').value;
+      const editObj = editingQuestionId ? questionsBank.find(x => x.id === editingQuestionId) : null;
+      const type = editObj ? (editObj.type || 'choice') : document.getElementById('qFormType').value;
+      const question = (document.getElementById('qFormText').value || "").trim();
+      const hint = (document.getElementById('qFormHint').value || "").trim();
+      const explanation = (document.getElementById('qFormExp').value || "").trim();
+
+      if (!question) return showToast("Асуултын өгүүлбэрийг бичнэ үү!", "⚠️");
+
+      const item = {
+        id: editObj ? editObj.id : ("q_" + Date.now()),
+        level,
+        type,
+        topic,
+        question,
+        hint,
+        explanation
+      };
+
+      if (type === 'choice') {
+        item.opts = [0, 1, 2, 3].map(i => (document.getElementById('qFormOpt_' + i)?.value || "").trim() || `Хувилбар ${i + 1}`);
+        const checkedRadio = document.querySelector('input[name="qFormAns"]:checked');
+        item.ans = checkedRadio ? parseInt(checkedRadio.value, 10) : 0;
+      } else if (type === 'fill') {
+        item.sentenceBefore = (document.getElementById('qFormBefore')?.value || "").trim();
+        item.answerKey = (document.getElementById('qFormAnswerKey')?.value || "").trim();
+        item.sentenceAfter = (document.getElementById('qFormAfter')?.value || "").trim();
+        if (!item.answerKey) return showToast("Нөхөх зөв үгийг бичнэ үү!", "⚠️");
+        item.acceptKeywords = [item.answerKey.toLowerCase()];
+      } else if (type === 'timeline') {
+        const lines = (document.getElementById('qFormTimeline')?.value || "").split('\n').map(s => s.trim()).filter(Boolean);
+        if (lines.length < 2) return showToast("Хамгийн багадаа 2 үйл явдал оруулна уу!", "⚠️");
+        item.events = lines;
+      } else if (type === 'matching') {
+        const lines = (document.getElementById('qFormMatching')?.value || "").split('\n').map(s => s.trim()).filter(Boolean);
+        const pairs = lines.map(l => {
+          const parts = l.split('::');
+          return { left: (parts[0] || '').trim(), right: (parts[1] || '').trim() };
+        }).filter(p => p.left && p.right);
+        if (pairs.length < 2) return showToast("Хамгийн багадаа 2 хос (Зүүн :: Баруун) оруулна уу!", "⚠️");
+        item.pairs = pairs;
+      }
+
+      if (editObj) {
+        const idx = questionsBank.findIndex(x => x.id === editObj.id);
+        questionsBank[idx] = item;
+        editingQuestionId = null;
+      } else {
+        questionsBank.unshift(item);
+      }
+
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Асуулт амжилттай хадгалагдлаа!", "✅");
+    }
+
+    function teacherDeleteQuestion(idx) {
+      questionsBank.splice(idx, 1);
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Асуулт устгагдлаа.", "🗑️");
+    }
+
+    function saveHistoryFirebaseCfg() {
+      const cfg = {
+        apiKey: (document.getElementById('hFbKey')?.value || "").trim(),
+        projectId: (document.getElementById('hFbProj')?.value || "").trim(),
+        authDomain: (document.getElementById('hFbDom')?.value || "").trim(),
+        appId: (document.getElementById('hFbApp')?.value || "").trim()
+      };
+      if (!cfg.apiKey || !cfg.projectId) return showToast("apiKey болон projectId оруулна уу!", "⚠️");
+      customFbConfig = cfg;
+      localStorage.setItem('hist_v4_fb_cfg', JSON.stringify(cfg));
+      initHistoryFirebase();
+      saveAllStorage();
+      renderTeacherView();
+      showToast("Firebase өгөгдлийн сан холбогдлоо!", "🟢");
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGameView();
+    });
+  </script>
+</body>
+</html>

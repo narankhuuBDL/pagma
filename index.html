@@ -39,7 +39,7 @@
       animation: confettiFall 2.4s linear forwards;
     }
     @media print {
-      #topNavbar, .no-print, #toastBox, #teacherModal {
+      #topNavbar, .no-print, #toastBox, #studentQuickEditModal, #teacherModal {
         display: none !important;
       }
       body {
@@ -106,7 +106,7 @@
   <!-- Main Content Container -->
   <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6"></main>
 
-  <!-- Teacher Login Modal -->
+  <!-- Teacher Passcode Modal -->
   <div id="teacherModal" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-200 space-y-4">
       <div class="flex items-center justify-between">
@@ -123,11 +123,56 @@
         <input type="password" id="teacherPinInput" placeholder="Нууц кодоо оруулна уу..."
           onkeydown="if(event.key==='Enter') verifyTeacherLogin()"
           class="w-full px-4 py-3 rounded-2xl border-2 border-stone-200 focus:border-emerald-500 focus:outline-none text-sm font-bold" />
-        <p class="text-[11px] text-stone-400">Анхны нууц код: <b class="text-stone-600">admin2026</b></p>
+        <p class="text-[11px] text-stone-400">Анхны нууц код: <b class="text-stone-600">admin2026</b> (Багшийн самбараас солих боломжтой)</p>
       </div>
       <div class="flex justify-end gap-2 pt-1">
         <button onclick="closeTeacherModal()" class="px-4 py-2.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-600 hover:bg-stone-50">Болих</button>
         <button onclick="verifyTeacherLogin()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm">Нэвтрэх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Student Edit Modal -->
+  <div id="studentQuickEditModal" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl">✏️</span>
+          <div>
+            <h3 class="text-lg font-black text-stone-900">Сурагчийн Мэдээлэл Засах</h3>
+            <p class="text-xs text-stone-500">Нэр, анги болон аяллын дүрээ шинэчлэх</p>
+          </div>
+        </div>
+        <button onclick="closeQuickStudentEdit()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold">✕</button>
+      </div>
+
+      <input type="hidden" id="qEditStId" />
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-extrabold text-stone-700 mb-1">Анги:</label>
+            <input type="text" id="qEditStClass" placeholder="8А"
+              class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-stone-200 focus:border-amber-500 focus:outline-none font-bold" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-extrabold text-stone-700 mb-1">Сурагчийн овог, нэр:</label>
+            <input type="text" id="qEditStName" placeholder="Овог, нэр..."
+              onkeydown="if(event.key==='Enter') saveQuickStudentEdit()"
+              class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-stone-200 focus:border-amber-500 focus:outline-none font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-stone-700 mb-1.5">Аяллын дүр (Avatar) сонгох:</label>
+          <div id="qEditAvatarGrid" class="grid grid-cols-8 gap-1.5 p-2.5 rounded-2xl bg-stone-50 border border-stone-200 max-h-36 overflow-y-auto">
+          </div>
+          <input type="hidden" id="qEditStAvatar" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-stone-100">
+        <button onclick="closeQuickStudentEdit()" class="px-4 py-2.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-600 hover:bg-stone-50">Болих</button>
+        <button onclick="saveQuickStudentEdit()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold shadow-sm">✓ Хадгалах</button>
       </div>
     </div>
   </div>
@@ -166,6 +211,7 @@
         bloomDesc: "Түүхэн баримт, он цаг, нэр томьёог сэргээн санах",
         suggestedType: "Сонгох тест эсвэл Хоосон зай нөхөх",
         points: 2.0,
+        startBonus: 0.0,
         badge: "bg-emerald-50 border-emerald-300 text-emerald-900"
       },
       2: {
@@ -174,6 +220,7 @@
         bloomDesc: "Түүхэн үйл явдлын утга агуулгыг тайлбарлах, ангилах",
         suggestedType: "Хоосон зай нөхөх эсвэл Сонгох тест",
         points: 2.5,
+        startBonus: 2.0,
         badge: "bg-teal-50 border-teal-300 text-teal-900"
       },
       3: {
@@ -182,6 +229,7 @@
         bloomDesc: "Түүхэн мэдлэгээ ашиглан зүтгэлтэн, баримтыг харгалзуулах",
         suggestedType: "Баримт харгалзуулан холбох",
         points: 3.0,
+        startBonus: 4.5,
         badge: "bg-sky-50 border-sky-300 text-sky-900"
       },
       4: {
@@ -190,6 +238,7 @@
         bloomDesc: "Үйл явдлын учир шалтгаан, он цагийн дарааллыг шинжлэх",
         suggestedType: "Он цагийн дараалал угсрах",
         points: 3.5,
+        startBonus: 7.5,
         badge: "bg-amber-50 border-amber-300 text-amber-900"
       },
       5: {
@@ -198,6 +247,7 @@
         bloomDesc: "Түүхэн шийдвэр, бодлогын үр дагаврыг шүүн тунгаах",
         suggestedType: "Сонгох тест эсвэл Баримт холбох",
         points: 4.0,
+        startBonus: 11.0,
         badge: "bg-orange-50 border-orange-300 text-orange-900"
       },
       6: {
@@ -206,6 +256,7 @@
         bloomDesc: "Түүхэн үйл явцыг нэгтгэн дүгнэх, цогц шийдэл гаргах",
         suggestedType: "Он цагийн дараалал эсвэл Цогц дүгнэлт",
         points: 5.0,
+        startBonus: 15.0,
         badge: "bg-purple-50 border-purple-300 text-purple-900"
       }
     };
@@ -349,7 +400,7 @@
     ];
 
     // =========================================================================
-    // 3. STATE, STORAGE & FIREBASE SYNC (nb-geo)
+    // 2. STATE, STORAGE & FIREBASE SYNC (nb-geo)
     // =========================================================================
     const DEFAULT_NB_GEO_CONFIG = {
       apiKey: "",
@@ -360,20 +411,30 @@
     };
 
     let topicsList = [...DEFAULT_TOPICS];
+    let classList = ["8А", "8Б"];
     let studentRoster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
     let questionsBank = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
     let allStudentReports = [];
+    let teacherPasscode = "admin2026";
     let customFbConfig = { ...DEFAULT_NB_GEO_CONFIG };
 
     try {
       const sTopics = localStorage.getItem('hist_v4_topics');
       if (sTopics) topicsList = JSON.parse(sTopics);
+      const sClasses = localStorage.getItem('hist_v4_classes');
+      if (sClasses) classList = JSON.parse(sClasses);
       const sRoster = localStorage.getItem('hist_v4_roster');
       if (sRoster) studentRoster = JSON.parse(sRoster);
+      // Сурагчдын ангийг classList-тэй нийцүүлэх
+      studentRoster.forEach(s => {
+        if (s.className && !classList.includes(s.className)) classList.push(s.className);
+      });
       const sQuestions = localStorage.getItem('hist_v4_questions');
       if (sQuestions) questionsBank = JSON.parse(sQuestions);
       const sReports = localStorage.getItem('hist_v4_reports');
       if (sReports) allStudentReports = JSON.parse(sReports);
+      const sPin = localStorage.getItem('hist_v4_pin');
+      if (sPin) teacherPasscode = sPin;
       const sFb = localStorage.getItem('hist_v4_fb_cfg');
       if (sFb) {
         const parsed = JSON.parse(sFb);
@@ -383,59 +444,127 @@
 
     let db = null;
     let isCloudLive = false;
+    let cloudUnsubscribe = null;
+    let lastCloudSyncTime = "";
 
-    function initHistoryFirebase() {
+    function updateCloudPillUI(state, text) {
+      const pill = document.getElementById('cloudStatusPill');
+      if (!pill) return;
+      pill.textContent = text;
+      if (state === 'live') {
+        pill.className = "px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/60 text-[11px] font-bold text-emerald-300";
+      } else if (state === 'syncing') {
+        pill.className = "px-2.5 py-0.5 rounded-full bg-sky-950 border border-sky-400/60 text-[11px] font-bold text-sky-200";
+      } else {
+        pill.className = "px-2.5 py-0.5 rounded-full bg-stone-800 border border-amber-500/40 text-[11px] font-bold text-amber-200";
+      }
+    }
+
+    async function initHistoryFirebase(pushLocalOnFirstConnect = false) {
       if (!customFbConfig || !customFbConfig.apiKey || !customFbConfig.projectId) return;
       try {
+        updateCloudPillUI('syncing', `⏳ Холбогдож байна (${customFbConfig.projectId})...`);
+        let appInstance;
         if (!firebase.apps.length) {
-          firebase.initializeApp(customFbConfig);
+          appInstance = firebase.initializeApp(customFbConfig);
+        } else {
+          appInstance = firebase.app();
         }
-        db = firebase.firestore();
+        db = firebase.firestore(appInstance);
         if (firebase.auth) {
-          firebase.auth().signInAnonymously().catch(() => {});
+          try {
+            await firebase.auth(appInstance).signInAnonymously();
+          } catch (authErr) {
+            console.warn("Anonymous auth skipped:", authErr);
+          }
         }
-        isCloudLive = true;
-        const pill = document.getElementById('cloudStatusPill');
-        if (pill) {
-          pill.textContent = `🟢 Cloud (${customFbConfig.projectId})`;
-          pill.className = "px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/60 text-[11px] font-bold text-emerald-300";
+
+        const docRef = db.collection('history_quest_state').doc('shared');
+
+        if (pushLocalOnFirstConnect) {
+          const snap = await docRef.get();
+          if (!snap.exists) {
+            await saveAllStorage(true);
+          }
         }
-        db.collection('history_quest_state').doc('shared').onSnapshot(doc => {
+
+        if (cloudUnsubscribe) cloudUnsubscribe();
+        cloudUnsubscribe = docRef.onSnapshot(doc => {
+          isCloudLive = true;
+          lastCloudSyncTime = new Date().toLocaleTimeString('mn-MN');
+          updateCloudPillUI('live', `🟢 Үүлэн сан (${customFbConfig.projectId})`);
           if (!doc.exists) return;
           const d = doc.data();
           if (Array.isArray(d.topicsList) && d.topicsList.length) topicsList = d.topicsList;
-          if (Array.isArray(d.studentRoster) && d.studentRoster.length) studentRoster = d.studentRoster;
+          if (Array.isArray(d.classList)) classList = d.classList;
+          if (Array.isArray(d.studentRoster)) studentRoster = d.studentRoster;
+          studentRoster.forEach(s => {
+            if (s.className && !classList.includes(s.className)) classList.push(s.className);
+          });
           if (Array.isArray(d.questionsBank) && d.questionsBank.length) questionsBank = d.questionsBank;
           if (Array.isArray(d.allStudentReports)) allStudentReports = d.allStudentReports;
-          refreshCurrentActiveView();
-        }, () => {});
+          if (typeof d.teacherPasscode === 'string' && d.teacherPasscode.trim()) {
+            teacherPasscode = d.teacherPasscode.trim();
+            localStorage.setItem('hist_v4_pin', teacherPasscode);
+          }
+          try {
+            localStorage.setItem('hist_v4_topics', JSON.stringify(topicsList));
+            localStorage.setItem('hist_v4_classes', JSON.stringify(classList));
+            localStorage.setItem('hist_v4_roster', JSON.stringify(studentRoster));
+            localStorage.setItem('hist_v4_questions', JSON.stringify(questionsBank));
+            localStorage.setItem('hist_v4_reports', JSON.stringify(allStudentReports));
+          } catch (e) {}
+          if (!game.started) {
+            refreshCurrentActiveView();
+          }
+        }, err => {
+          console.error("Firestore snapshot error:", err);
+          isCloudLive = false;
+          updateCloudPillUI('local', "⚠️ Үүлэн сангийн эрх шаардлагатай (Firestore Rules)");
+          showToast("Үүлэн сангийн унших/бичих эрх (Firestore Rules) хаалттай байна.", "⚠️");
+        });
       } catch (err) {
         console.warn("Firebase connect warning:", err);
+        isCloudLive = false;
+        updateCloudPillUI('local', "💾 Локал сан (Холболт амжилтгүй)");
       }
     }
-    initHistoryFirebase();
+    initHistoryFirebase(false);
 
-    function saveAllStorage() {
+    async function saveAllStorage(forcePush = false) {
       try {
         localStorage.setItem('hist_v4_topics', JSON.stringify(topicsList));
+        localStorage.setItem('hist_v4_classes', JSON.stringify(classList));
         localStorage.setItem('hist_v4_roster', JSON.stringify(studentRoster));
         localStorage.setItem('hist_v4_questions', JSON.stringify(questionsBank));
         localStorage.setItem('hist_v4_reports', JSON.stringify(allStudentReports));
+        localStorage.setItem('hist_v4_pin', teacherPasscode);
       } catch (e) {}
-      if (isCloudLive && db) {
-        db.collection('history_quest_state').doc('shared').set({
-          topicsList,
-          studentRoster,
-          questionsBank,
-          allStudentReports,
-          updatedAt: Date.now()
-        }, { merge: true }).catch(() => {});
+      if ((isCloudLive || forcePush) && db) {
+        try {
+          updateCloudPillUI('syncing', `⏳ Хадгалж байна...`);
+          await db.collection('history_quest_state').doc('shared').set({
+            topicsList,
+            classList,
+            studentRoster,
+            questionsBank,
+            allStudentReports,
+            teacherPasscode,
+            updatedAt: Date.now()
+          }, { merge: true });
+          lastCloudSyncTime = new Date().toLocaleTimeString('mn-MN');
+          updateCloudPillUI('live', `🟢 Үүлэн сан (${customFbConfig.projectId})`);
+        } catch (err) {
+          console.error("Cloud save failed:", err);
+          showToast("Өгөгдлийн сан руу хадгалахад алдаа гарлаа: " + err.message, "❌");
+        }
       }
     }
 
     // Game & Multi-race State
     let selectedClassFilter = 'ALL';
     let selectedTopicFilter = 'ALL';
+    let selectedStartLevel = 1;
     let selectedStudentIds = studentRoster.length >= 2
       ? [studentRoster[0].id, studentRoster[1].id]
       : (studentRoster[0] ? [studentRoster[0].id] : []);
@@ -453,6 +582,7 @@
       studentName: "",
       className: "8А",
       avatar: "🐎",
+      startLevel: 1,
       currentLevel: 1,
       highestLevel: 1,
       score: 0,
@@ -489,12 +619,11 @@
     let canvasRafId = null;
 
     // =========================================================================
-    // 4. NAVIGATION, PASSCODE AUTH & UI HELPERS
+    // 3. NAVIGATION, PASSCODE AUTH & UI HELPERS
     // =========================================================================
     let activeMainView = 'game';
     let teacherSubTab = 'roster';
     let isTeacherUnlocked = false;
-    const TEACHER_PASSCODE = "admin2026";
 
     let toastTimer = null;
     function showToast(msg, icon = "✨") {
@@ -541,6 +670,63 @@
       }
     }
 
+    function openQuickStudentEdit(stId, evt) {
+      if (evt) evt.stopPropagation();
+      const st = studentRoster.find(s => s.id === stId);
+      if (!st) return;
+      const modal = document.getElementById('studentQuickEditModal');
+      if (!modal) return;
+      document.getElementById('qEditStId').value = st.id;
+      document.getElementById('qEditStClass').value = st.className || '';
+      document.getElementById('qEditStName').value = st.name || '';
+      document.getElementById('qEditStAvatar').value = st.avatar || '🐎';
+      renderQuickEditAvatarPicker(st.avatar || '🐎');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('qEditStName')?.focus(), 50);
+    }
+
+    function renderQuickEditAvatarPicker(currentIcon) {
+      const grid = document.getElementById('qEditAvatarGrid');
+      if (!grid) return;
+      grid.innerHTML = AVATAR_CATALOG.map(av => `
+        <button type="button" onclick="document.getElementById('qEditStAvatar').value='${av.icon}'; renderQuickEditAvatarPicker('${av.icon}')" title="${av.label}"
+          class="p-1.5 rounded-xl border text-center transition ${currentIcon === av.icon ? 'bg-amber-200 border-amber-500 scale-105 shadow-xs' : 'bg-white border-stone-200 hover:bg-amber-50'}">
+          <span class="text-lg">${av.icon}</span>
+        </button>
+      `).join('');
+    }
+
+    function closeQuickStudentEdit() {
+      const modal = document.getElementById('studentQuickEditModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveQuickStudentEdit() {
+      const stId = document.getElementById('qEditStId')?.value;
+      const st = studentRoster.find(s => s.id === stId);
+      if (!st) return;
+      const newName = (document.getElementById('qEditStName')?.value || '').trim();
+      const newCls = (document.getElementById('qEditStClass')?.value || '').trim() || st.className;
+      const newAv = document.getElementById('qEditStAvatar')?.value || st.avatar;
+      if (!newName) {
+        showToast("Сурагчийн овог, нэрийг хоосон орхиж болохгүй!", "⚠️");
+        return;
+      }
+      st.name = newName;
+      st.className = newCls;
+      st.avatar = newAv;
+      if (selectedStudentIds.length === 1 && selectedStudentIds[0] === st.id) {
+        selectedAvatar = newAv;
+      }
+      saveAllStorage();
+      closeQuickStudentEdit();
+      renderGameView();
+      showToast(`<b>${newName} (${newCls})</b> сурагчийн мэдээлэл хадгалагдлаа!`, "✅");
+    }
+
     function openTeacherModal() {
       const m = document.getElementById('teacherModal');
       if (!m) return;
@@ -562,7 +748,7 @@
 
     function verifyTeacherLogin() {
       const val = (document.getElementById('teacherPinInput')?.value || '').trim();
-      if (val === TEACHER_PASSCODE) {
+      if (val === teacherPasscode) {
         isTeacherUnlocked = true;
         closeTeacherModal();
         showToast("Багшийн удирдлагын самбар нээгдлээ!", "👩‍🏫");
@@ -608,7 +794,7 @@
     }
 
     // =========================================================================
-    // 5. ANIMATED MOUNTAIN, RIVER & FOREST CANVAS WORLD (6 STAGES)
+    // 4. ANIMATED MOUNTAIN, RIVER & FOREST CANVAS WORLD (6 STAGES)
     // =========================================================================
     function startWorldCanvasLoop() {
       if (canvasRafId) cancelAnimationFrame(canvasRafId);
@@ -729,7 +915,7 @@
       ctx.setLineDash([]);
 
       // Draw waypoint nodes
-      waypoints.forEach((pt, idx) => {
+      waypoints.forEach((pt) => {
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#b45309';
         ctx.lineWidth = 3;
@@ -814,13 +1000,13 @@
     }
 
     // =========================================================================
-    // 6. GAME LOBBY, MULTI-RACE & DIFFERENTIATED GAMEPLAY VIEW
+    // 5. GAME LOBBY, MULTI-RACE & DIFFERENTIATED GAMEPLAY VIEW
     // =========================================================================
     function renderGameView() {
       const box = document.getElementById('mainContent');
 
       if (!game.started) {
-        const classes = ['ALL', ...new Set(studentRoster.map(s => s.className))];
+        const classes = ['ALL', ...new Set([...classList, ...studentRoster.map(s => s.className)])];
         const filteredRoster = selectedClassFilter === 'ALL'
           ? studentRoster
           : studentRoster.filter(s => s.className === selectedClassFilter);
@@ -834,12 +1020,12 @@
                 </span>
                 <h2 class="text-2xl sm:text-3xl font-black text-stone-900">Түүхийн Бартаат Замаар Уралдаж Аялъя!</h2>
                 <p class="text-xs sm:text-sm text-stone-600 mt-1">
-                  Даалгавраа давбал <b>+1 түвшин ахиж</b> оноо цуглуулна (дээд тал нь <b>20 оноо</b>). Бартаанд бүдэрвэл <b>1 түвшин доош буурна</b>.
+                  Өөрийн мэдлэгийн түвшинд тохируулан <b>1–4-р түвшнээс сонгон</b> эхэлнэ үү. Даалгавраа давбал <b>+1 түвшин ахиж</b> (дээд тал нь <b>20 оноо</b>), бүдэрвэл <b>1 түвшин буурна</b>.
                 </p>
               </div>
             </div>
 
-            <!-- Topic & Class Filter -->
+            <!-- Topic & Avatar Filter -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
                 <label class="block text-xs font-extrabold text-amber-950 uppercase">📚 1. Түүхийн сэдэв сонгох:</label>
@@ -862,11 +1048,44 @@
               </div>
             </div>
 
-            <!-- Student Multi-Selection -->
+            <!-- Starting Level Selector (1-4 Levels) -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50/80 via-orange-50/50 to-emerald-50/60 border border-amber-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-extrabold text-stone-800 uppercase">
+                  🎯 3. Эхлэх гарааны түвшин сонгох (1–4-р түвшнээс өөрт тохирохыг сонгоно уу):
+                </label>
+                <span class="text-[11px] font-bold text-amber-900 bg-white px-2.5 py-1 rounded-full border border-amber-200">
+                  Сонгосон гараа: <b>Түвшин ${selectedStartLevel}</b> (Гарааны оноо: <b>+${LEVEL_META[selectedStartLevel].startBonus.toFixed(1)}</b>)
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                ${[1, 2, 3, 4].map(lvlNum => {
+                  const m = LEVEL_META[lvlNum];
+                  const isPicked = selectedStartLevel === lvlNum;
+                  return `
+                    <button type="button" onclick="selectedStartLevel=${lvlNum}; renderGameView()"
+                      class="p-3.5 rounded-2xl border-2 text-left transition flex flex-col justify-between gap-1.5 ${isPicked ? 'border-amber-500 bg-white shadow-md scale-[1.01]' : 'border-stone-200 bg-white/75 hover:border-amber-300 hover:bg-white'}">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${m.badge}">
+                          Түвшин ${lvlNum}
+                        </span>
+                        <span class="text-[11px] font-extrabold text-stone-600">
+                          ${m.startBonus > 0 ? `Гараа: +${m.startBonus.toFixed(1)}` : 'Суурь гараа'}
+                        </span>
+                      </div>
+                      <div class="font-extrabold text-xs sm:text-sm text-stone-900">${m.name}</div>
+                      <div class="text-[11px] text-stone-500 leading-snug">${m.bloom.replace('Блум ', '')}: ${m.bloomDesc}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Student Multi-Selection with Quick Edit -->
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-extrabold text-stone-700 mr-1">👥 3. Оролцох сурагчид (${selectedStudentIds.length} сонгогдсон):</span>
+                  <span class="text-xs font-extrabold text-stone-700 mr-1">👥 4. Оролцох сурагчид (${selectedStudentIds.length} сонгогдсон):</span>
                   ${classes.map(c => `
                     <button onclick="selectedClassFilter='${c}'; renderGameView()"
                       class="px-3 py-1 rounded-xl text-xs font-bold ${selectedClassFilter === c ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}">
@@ -891,15 +1110,21 @@
                   const isChecked = selectedStudentIds.includes(st.id);
                   return `
                     <div onclick="toggleSelectStudent('${st.id}')"
-                      class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${isChecked ? 'border-amber-500 bg-amber-50/80 shadow-xs' : 'border-stone-200 bg-white hover:border-amber-300'}">
-                      <div class="flex items-center gap-3">
+                      class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between gap-2 ${isChecked ? 'border-amber-500 bg-amber-50/80 shadow-xs' : 'border-stone-200 bg-white hover:border-amber-300'}">
+                      <div class="flex items-center gap-3 min-w-0">
                         ${renderAvatarBadgeHTML(st.avatar, "w-10 h-10 text-xl")}
-                        <div>
-                          <div class="font-extrabold text-sm text-stone-900">${st.name}</div>
+                        <div class="min-w-0">
+                          <div class="font-extrabold text-sm text-stone-900 truncate">${st.name}</div>
                           <div class="text-xs text-stone-500">${st.className} анги • Идэвх: <b class="text-amber-700">${st.activityPoints || 0}</b></div>
                         </div>
                       </div>
-                      <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-5 h-5 accent-amber-600 pointer-events-none" />
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="openQuickStudentEdit('${st.id}', event)" title="Мэдээлэл засах"
+                          class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 border border-stone-200 text-stone-700 text-xs font-bold transition">
+                          ✏️ Засах
+                        </button>
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-5 h-5 accent-amber-600 pointer-events-none" />
+                      </div>
                     </div>
                   `;
                 }).join('')}
@@ -908,11 +1133,11 @@
 
             <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-stone-100">
               <div class="text-xs text-stone-500">
-                Нийт асуултын сан: <b>${questionsBank.length} даалгавар</b> (Сонгох, Нөхөх, Дараалал, Холбох)
+                Сонгосон гараа: <b>Түвшин ${selectedStartLevel}</b> • Нийт сан: <b>${questionsBank.length} даалгавар</b>
               </div>
               <button onclick="startGameSession()"
                 class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-stone-950 font-black text-sm sm:text-base shadow-lg transition">
-                🚀 ${selectedStudentIds.length > 1 ? `Уралдаан Эхлүүлэх (${selectedStudentIds.length} сурагч)` : 'Аялал Эхлүүлэх'}
+                🚀 ${selectedStudentIds.length > 1 ? `Уралдаан Эхлүүлэх (${selectedStudentIds.length} сурагч • Т${selectedStartLevel})` : `Түвшин ${selectedStartLevel}-ээс Аялал Эхлүүлэх`}
               </button>
             </div>
           </div>
@@ -939,7 +1164,7 @@
                 ${renderAvatarBadgeHTML(game.avatar, "w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl")}
                 <div>
                   <div class="font-black text-base sm:text-lg text-stone-900">
-                    ${game.studentName} <span class="text-xs sm:text-sm font-bold text-stone-500">(${game.className})</span>
+                    ${game.studentName} <span class="text-xs sm:text-sm font-bold text-stone-500">(${game.className} • Гараа: Т${game.startLevel || 1})</span>
                   </div>
                   <div class="text-xs sm:text-sm text-stone-600">${lvl.name} — <span class="font-bold text-amber-800">${lvl.bloom}</span></div>
                 </div>
@@ -1031,16 +1256,19 @@
       renderGameView();
     }
 
-    function createBlankPlayerState(st, overrideAvatar = null) {
+    function createBlankPlayerState(st, overrideAvatar = null, startLvl = 1) {
+      const validStart = Math.max(1, Math.min(4, parseInt(startLvl, 10) || 1));
+      const initialScore = LEVEL_META[validStart]?.startBonus || 0;
       return {
         started: true,
         studentId: st.id,
         studentName: st.name,
         className: st.className,
         avatar: overrideAvatar || st.avatar || "🐎",
-        currentLevel: 1,
-        highestLevel: 1,
-        score: 0,
+        startLevel: validStart,
+        currentLevel: validStart,
+        highestLevel: validStart,
+        score: initialScore,
         combo: 0,
         activityEarned: 0,
         totalAnswered: 0,
@@ -1055,7 +1283,7 @@
           5: { asked: 0, correct: 0 },
           6: { asked: 0, correct: 0 }
         },
-        trajectory: [1],
+        trajectory: [validStart],
         logs: [],
         activeQuestion: null,
         interactiveWork: null,
@@ -1071,16 +1299,20 @@
         return;
       }
 
-      worldAnim.progress = 0;
-      worldAnim.targetProgress = 0;
+      const startIdx = Math.max(0, Math.min(3, selectedStartLevel - 1));
+      worldAnim.progress = startIdx;
+      worldAnim.targetProgress = startIdx;
       worldAnim.multiProgress = {};
       worldAnim.floatPopups = [];
 
       if (pickedStudents.length === 1) {
         multiRace = { active: false, players: [], turnIdx: 0 };
-        game = createBlankPlayerState(pickedStudents[0], selectedAvatar);
+        game = createBlankPlayerState(pickedStudents[0], selectedAvatar, selectedStartLevel);
       } else {
-        const players = pickedStudents.map(st => createBlankPlayerState(st));
+        const players = pickedStudents.map(st => {
+          worldAnim.multiProgress[st.id] = startIdx;
+          return createBlankPlayerState(st, null, selectedStartLevel);
+        });
         multiRace = { active: true, players, turnIdx: 0 };
         game = players[0];
       }
@@ -1370,7 +1602,7 @@
       renderGameView();
     }
 
-    function finishGameAndSaveReport() {
+    async function finishGameAndSaveReport() {
       const playersToSave = multiRace.active && multiRace.players.length > 0
         ? multiRace.players
         : [game];
@@ -1387,6 +1619,7 @@
           studentName: pl.studentName,
           className: pl.className,
           avatar: pl.avatar,
+          startLevel: pl.startLevel || 1,
           finalLevel: pl.currentLevel,
           highestLevel: pl.highestLevel,
           score: Number(pl.score || 0).toFixed(1),
@@ -1399,7 +1632,7 @@
         });
       });
 
-      saveAllStorage();
+      await saveAllStorage();
       game.started = false;
       multiRace.active = false;
       showToast("Тоглолтын үр дүн, идэвхийн оноо болон эрдэм шинжилгээний тайлан хадгалагдлаа!", "📊");
@@ -1407,7 +1640,7 @@
     }
 
     // =========================================================================
-    // 7. ACTIVITY LEADERBOARD VIEW
+    // 6. ACTIVITY LEADERBOARD VIEW
     // =========================================================================
     function renderLeaderboardView() {
       const sorted = [...studentRoster].sort((a, b) => (b.activityPoints || 0) - (a.activityPoints || 0));
@@ -1446,7 +1679,7 @@
     }
 
     // =========================================================================
-    // 8. RESEARCH REPORT VIEW (TRAJECTORY SVG + 20-POINT EVALUATION)
+    // 7. RESEARCH REPORT VIEW (TRAJECTORY SVG + 20-POINT EVALUATION)
     // =========================================================================
     function renderReportView() {
       const latest = allStudentReports[0];
@@ -1471,7 +1704,7 @@
                     ${renderAvatarBadgeHTML(latest.avatar, "w-12 h-12 text-2xl")}
                     <div>
                       <div class="font-black text-lg text-stone-900">${latest.studentName} (${latest.className})</div>
-                      <div class="text-xs text-stone-500">Огноо: ${latest.date}</div>
+                      <div class="text-xs text-stone-500">Огноо: ${latest.date} • Гарааны түвшин: <b>Т${latest.startLevel || (latest.trajectory?.[0] || 1)}</b></div>
                     </div>
                   </div>
                   <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
@@ -1536,6 +1769,7 @@
                       <tr>
                         <th class="p-3 border-b">Анги</th>
                         <th class="p-3 border-b">Сурагч</th>
+                        <th class="p-3 border-b">Гараа</th>
                         <th class="p-3 border-b">Оноо (20)</th>
                         <th class="p-3 border-b">Хүрсэн түвшин</th>
                         <th class="p-3 border-b">Зөв / Нийт</th>
@@ -1548,6 +1782,7 @@
                         <tr>
                           <td class="p-3 font-bold">${r.className}</td>
                           <td class="p-3 font-semibold">${r.avatar} ${r.studentName}</td>
+                          <td class="p-3 font-bold text-stone-600">Т${r.startLevel || (r.trajectory?.[0] || 1)}</td>
                           <td class="p-3 font-black text-amber-800">${r.score} / 20</td>
                           <td class="p-3 font-bold text-emerald-700">Түвшин ${r.highestLevel}</td>
                           <td class="p-3">${r.totalCorrect} / ${r.totalAnswered}</td>
@@ -1589,9 +1824,10 @@
 
     function exportReportsCSV() {
       if (!allStudentReports.length) return showToast("Татах тайлан алга байна.", "⚠️");
-      let csv = "\uFEFFАнги,Сурагч,Оноо (20),Дээд түвшин,Зөв,Нийт асуулт,Буурсан тоо,Идэвхийн оноо,Огноо\n";
+      let csv = "\uFEFFАнги,Сурагч,Гарааны түвшин,Оноо (20),Дээд түвшин,Зөв,Нийт асуулт,Буурсан тоо,Идэвхийн оноо,Огноо\n";
       allStudentReports.forEach(r => {
-        csv += `"${r.className}","${r.studentName}","${r.score}","Түвшин ${r.highestLevel}","${r.totalCorrect}","${r.totalAnswered}","${r.stumbleCount}","${r.activityEarned}","${r.date}"\n`;
+        const sLvl = r.startLevel || (r.trajectory?.[0] || 1);
+        csv += `"${r.className}","${r.studentName}","Түвшин ${sLvl}","${r.score}","Түвшин ${r.highestLevel}","${r.totalCorrect}","${r.totalAnswered}","${r.stumbleCount}","${r.activityEarned}","${r.date}"\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -1601,20 +1837,27 @@
     }
 
     // =========================================================================
-    // 9. TEACHER DASHBOARD (PROTECTED BY PASSCODE)
+    // 8. TEACHER DASHBOARD (PROTECTED BY PASSCODE & CLOUD SYNCED)
     // =========================================================================
     let editingQuestionId = null;
     let newQTypeSelect = 'choice';
     let qFormLevelSelect = 1;
     let teacherQuestionLevelFilter = 'ALL';
+    let teacherRosterClassFilter = 'ALL';
+    let editingClassNameTarget = null;
 
     function renderTeacherView() {
       document.getElementById('mainContent').innerHTML = `
         <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
             <div>
-              <h2 class="text-xl sm:text-2xl font-black text-stone-900">👩‍🏫 Багшийн Удирдлагын Самбар</h2>
-              <p class="text-xs text-stone-500">Сурагч нэмэх/засах, түүхийн сэдэв удирдах, 1–6 түвшний асуулт оруулах, өгөгдлийн сан холбох</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl sm:text-2xl font-black text-stone-900">👩‍🏫 Багшийн Удирдлагын Самбар</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isCloudLive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
+                  ${isCloudLive ? `🟢 Үүлэн санд шууд хадгалагдаж байна ${lastCloudSyncTime ? '(' + lastCloudSyncTime + ')' : ''}` : '💾 Локал горим'}
+                </span>
+              </div>
+              <p class="text-xs text-stone-500 mt-1">Энд оруулсан сурагч, сэдэв, 1–6 түвшний асуулт болон сурагчдын тайлан бүгд өгөгдлийн санд хадгалагдана.</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="lockTeacherSession()" class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold">
@@ -1637,7 +1880,7 @@
               📝 Асуулт оруулах & засах (${questionsBank.length})
             </button>
             <button onclick="teacherSubTab='db'; renderTeacherView()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${teacherSubTab==='db'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
-              ☁️ Өгөгдлийн сан (${isCloudLive ? '🟢 Холбогдсон' : 'Локал'})
+              ☁️ Өгөгдлийн сан & Нууц код (${isCloudLive ? '🟢 Холбогдсон' : 'Локал'})
             </button>
           </div>
 
@@ -1647,35 +1890,147 @@
 
       const sub = document.getElementById('teacherSubBody');
       if (teacherSubTab === 'roster') {
+        const allAvailableClasses = [...new Set([...classList, ...studentRoster.map(s => s.className)])];
+        const filteredTeacherRoster = teacherRosterClassFilter === 'ALL'
+          ? studentRoster
+          : studentRoster.filter(s => s.className === teacherRosterClassFilter);
+
         sub.innerHTML = `
-          <div class="space-y-4">
-            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center gap-2">
-              <input type="text" id="tNewClass" placeholder="Анги (8А)" class="px-3 py-2 rounded-xl border border-stone-300 text-xs w-24 bg-white">
-              <input type="text" id="tNewName" placeholder="Сурагчийн овог, нэр..." class="px-3 py-2 rounded-xl border border-stone-300 text-xs flex-1 min-w-[160px] bg-white">
-              <select id="tNewAvatar" class="px-3 py-2 rounded-xl border border-stone-300 text-xs bg-white">
-                ${AVATAR_CATALOG.map(av => `<option value="${av.icon}">${av.icon} ${av.label}</option>`).join('')}
-              </select>
-              <button onclick="teacherAddStudent()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Сурагч нэмэх</button>
-            </div>
-            <div class="space-y-2">
-              ${studentRoster.map((st, idx) => `
-                <div class="p-3 rounded-2xl border border-stone-200 bg-stone-50 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <select id="editStAv_${idx}" class="px-2 py-1 rounded-lg border bg-white text-sm">
-                      ${AVATAR_CATALOG.map(av => `<option value="${av.icon}" ${st.avatar===av.icon?'selected':''}>${av.icon}</option>`).join('')}
-                    </select>
-                    <input type="text" id="editStCls_${idx}" value="${st.className}" class="w-16 px-2 py-1 rounded-lg border bg-white font-bold">
-                    <input type="text" id="editStName_${idx}" value="${st.name}" class="w-40 sm:w-48 px-2.5 py-1 rounded-lg border bg-white font-semibold">
-                    <span class="text-xs text-stone-500">Идэвх:</span>
-                    <input type="number" id="editStPts_${idx}" value="${st.activityPoints || 0}" class="w-16 px-2 py-1 rounded-lg border bg-white font-bold text-amber-800">
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button onclick="teacherSaveStudentEdit(${idx})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">✓ Хадгалах</button>
-                    <button onclick="teacherPlaySingleStudent(${idx})" class="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold text-xs">🎮 Тоглуулах</button>
-                    <button onclick="teacherDeleteStudent(${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs">🗑️ Хасах</button>
-                  </div>
+          <div class="space-y-5">
+            <!-- 1. АНГИ ҮҮСГЭХ, ЗАСАХ, УСТГАХ ХЭСЭГ -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-extrabold text-sm text-amber-950">🏫 Анги үүсгэх ба удирдах (${allAvailableClasses.length} анги)</h4>
+                <div class="flex items-center gap-2">
+                  <input type="text" id="tNewClassOnly" placeholder="Шинэ анги (жнь: 9А)..."
+                    onkeydown="if(event.key==='Enter') teacherCreateClass()"
+                    class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold w-40">
+                  <button onclick="teacherCreateClass()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold">
+                    + Анги үүсгэх
+                  </button>
                 </div>
-              `).join('')}
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                ${allAvailableClasses.map(cls => {
+                  const count = studentRoster.filter(s => s.className === cls).length;
+                  const isEditingThis = editingClassNameTarget === cls;
+                  if (isEditingThis) {
+                    return `
+                      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border-2 border-amber-500 shadow-xs">
+                        <input type="text" id="renameClassInp" value="${cls.replace(/"/g, '&quot;')}"
+                          onkeydown="if(event.key==='Enter') teacherSaveClassRename('${cls.replace(/'/g, "\\'")}')"
+                          class="w-20 px-2 py-0.5 rounded border text-xs font-bold">
+                        <button onclick="teacherSaveClassRename('${cls.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">✓</button>
+                        <button onclick="editingClassNameTarget=null; renderTeacherView()" class="px-2 py-0.5 rounded bg-stone-200 text-stone-700 text-xs font-bold">✕</button>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs shadow-2xs">
+                      <span class="font-black text-stone-900">${cls}</span>
+                      <span class="px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-600 font-bold">${count} сурагч</span>
+                      <button onclick="editingClassNameTarget='${cls.replace(/'/g, "\\'")}'; renderTeacherView()" title="Ангийн нэр засах" class="text-amber-700 hover:text-amber-950 font-bold">✏️</button>
+                      <button onclick="teacherDeleteClass('${cls.replace(/'/g, "\\'")}')" title="Анги устгах" class="text-rose-600 hover:text-rose-800 font-bold">🗑️</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 2. СУРАГЧ НЭГ БҮРЧЛЭН БОЛОН ОЛНООР НЭМЭХ ХЭСЭГ -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Нэг сурагч нэмэх -->
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950">➕ Нэг сурагч нэмэх</h4>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="tNewClass" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold bg-white">
+                    ${allAvailableClasses.map(c => `<option value="${c}">${c}</option>`).join('')}
+                  </select>
+                  <input type="text" id="tNewName" placeholder="Сурагчийн овог, нэр..."
+                    onkeydown="if(event.key==='Enter') teacherAddStudent()"
+                    class="px-3 py-2 rounded-xl border border-stone-300 text-xs flex-1 min-w-[140px] bg-white">
+                  <select id="tNewAvatar" class="px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white">
+                    ${AVATAR_CATALOG.map(av => `<option value="${av.icon}">${av.icon} ${av.label}</option>`).join('')}
+                  </select>
+                  <button onclick="teacherAddStudent()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">+ Нэмэх</button>
+                </div>
+              </div>
+
+              <!-- Олноор нь бөөнөөр нэмэх -->
+              <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="font-extrabold text-xs sm:text-sm text-sky-950">📋 Сурагчдыг олноор нь нэмэх (Excel / жагсаалтаас)</h4>
+                  <select id="tBulkClass" class="px-3 py-1 rounded-xl border border-sky-300 text-xs font-bold bg-white">
+                    ${allAvailableClasses.map(c => `<option value="${c}">${c} ангид</option>`).join('')}
+                  </select>
+                </div>
+                <textarea id="tBulkNamesInp" rows="2"
+                  placeholder="Мөр бүрд 1 сурагчийн нэр бичнэ үү (жишээ нь:&#10;Б. Болд-Эрдэнэ&#10;Д. Сарантуяа)"
+                  class="w-full p-2.5 rounded-xl border border-sky-200 bg-white text-xs focus:outline-none focus:border-sky-500"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-sky-800">Дүрүүд автоматаар ялгаатай оноогдоно.</span>
+                  <button onclick="teacherBulkAddStudents()" class="px-4 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-extrabold">
+                    📥 Бүгдийг бөөнөөр нэмэх
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. СУРАГЧДЫН ЖАГСААЛТ (АНГИАР ШҮҮХ, ЗАСАХ, УСТГАХ) -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-stone-700 mr-1">🔍 Ангиар шүүх:</span>
+                  <button onclick="teacherRosterClassFilter='ALL'; renderTeacherView()"
+                    class="px-3 py-1 rounded-xl text-xs font-bold ${teacherRosterClassFilter==='ALL'?'bg-stone-900 text-white':'bg-stone-100 text-stone-700'}">
+                    Бүгд (${studentRoster.length})
+                  </button>
+                  ${allAvailableClasses.map(c => {
+                    const cnt = studentRoster.filter(s => s.className === c).length;
+                    return `
+                      <button onclick="teacherRosterClassFilter='${c.replace(/'/g, "\\'")}'; renderTeacherView()"
+                        class="px-3 py-1 rounded-xl text-xs font-bold ${teacherRosterClassFilter===c?'bg-amber-500 text-stone-950':'bg-stone-100 text-stone-700'}">
+                        ${c} (${cnt})
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${filteredTeacherRoster.length > 0 ? `
+                  <button onclick="teacherDeleteFilteredStudents()" class="px-3 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold">
+                    🗑️ Харагдаж буй (${filteredTeacherRoster.length}) сурагчийг устгах
+                  </button>
+                ` : ''}
+              </div>
+
+              <div class="space-y-2">
+                ${filteredTeacherRoster.length === 0 ? `
+                  <div class="p-6 text-center text-xs text-stone-400 border-2 border-dashed border-stone-200 rounded-2xl">
+                    Энэ ангид одоогоор бүртгэлтэй сурагч алга байна. Дээрх хэсгээс нэгээр болон олноор нэмнэ үү.
+                  </div>
+                ` : filteredTeacherRoster.map((st) => `
+                  <div class="p-3 rounded-2xl border border-stone-200 bg-stone-50 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <select id="editStAv_${st.id}" class="px-2 py-1.5 rounded-lg border bg-white text-sm">
+                        ${AVATAR_CATALOG.map(av => `<option value="${av.icon}" ${st.avatar===av.icon?'selected':''}>${av.icon} ${av.label}</option>`).join('')}
+                      </select>
+                      <select id="editStCls_${st.id}" class="px-2.5 py-1.5 rounded-lg border bg-white font-bold">
+                        ${allAvailableClasses.map(c => `<option value="${c}" ${st.className===c?'selected':''}>${c}</option>`).join('')}
+                      </select>
+                      <input type="text" id="editStName_${st.id}" value="${st.name.replace(/"/g, '&quot;')}" placeholder="Овог, нэр"
+                        onkeydown="if(event.key==='Enter') teacherSaveStudentEdit('${st.id}')"
+                        class="w-44 sm:w-52 px-2.5 py-1.5 rounded-lg border bg-white font-semibold">
+                      <span class="text-xs text-stone-500">Идэвх:</span>
+                      <input type="number" id="editStPts_${st.id}" value="${st.activityPoints || 0}" class="w-16 px-2 py-1.5 rounded-lg border bg-white font-bold text-amber-800">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="teacherSaveStudentEdit('${st.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">✓ Хадгалах</button>
+                      <button onclick="teacherPlaySingleStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-xs">🎮 Тоглуулах</button>
+                      <button onclick="teacherDeleteStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-bold text-xs">🗑️ Устгах</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
             </div>
           </div>
         `;
@@ -1821,13 +2176,31 @@
       } else if (teacherSubTab === 'db') {
         sub.innerHTML = `
           <div class="space-y-4 text-xs sm:text-sm">
+            <!-- Багшийн нууц код солих -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="font-extrabold text-emerald-950 text-sm">🔐 Багшийн нэвтрэх нууц код солих</h4>
+                <p class="text-xs text-emerald-800/80">Одоогийн нууц код: <b>${teacherPasscode}</b> (Өгөгдлийн санд хамт хадгалагдана)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="newTeacherPinInp" value="${teacherPasscode}" placeholder="Шинэ нууц код..."
+                  class="px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold w-40">
+                <button onclick="teacherChangePasscode()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">
+                  ✓ Код хадгалах
+                </button>
+              </div>
+            </div>
+
             <div class="p-5 rounded-2xl bg-blue-50 border border-blue-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="font-extrabold text-blue-950 text-base">☁️ Firebase «nb-geo» Өгөгдлийн Сан Холбох</h4>
+                <h4 class="font-extrabold text-blue-950 text-base">☁️ Firebase Өгөгдлийн Сан Холбох</h4>
                 <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isCloudLive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
-                  ${isCloudLive ? '🟢 nb-geo Холбогдсон' : '💾 Локал горим (nb-geo бэлэн)'}
+                  ${isCloudLive ? `🟢 ${customFbConfig.projectId} Холбогдсон` : '💾 Локал горим'}
                 </span>
               </div>
+              <p class="text-xs text-blue-900">
+                Firebase-ийг нэг удаа холбосноор багшийн оруулсан <b>сурагчид, сэдэв, 1–6 түвшний асуултууд</b> болон сурагчдын <b>тоглосон тайлан, оноо</b> бүгд үүлэн санд автоматаар хадгалагдана.
+              </p>
 
               <!-- Шууд JSON / firebaseConfig буулгах хайрцаг -->
               <div class="p-4 rounded-xl bg-white border-2 border-blue-300 space-y-2.5">
@@ -1851,6 +2224,9 @@
                     🚀 JSON унших & Шууд холбох
                   </button>
                   ${isCloudLive ? `
+                    <button onclick="saveAllStorage(true); showToast('Бүх өгөгдөл үүлэн сан руу илгээгдлээ!', '☁️')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                      ☁️ Одоогийн өгөгдлийг үүл рүү илгээх
+                    </button>
                     <button onclick="disconnectHistoryFirebase()" class="px-4 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">
                       Салгах (Локал болгох)
                     </button>
@@ -1891,10 +2267,22 @@
       }
     }
 
-    function teacherPlaySingleStudent(idx) {
-      const st = studentRoster[idx];
+    function teacherChangePasscode() {
+      const val = (document.getElementById('newTeacherPinInp')?.value || "").trim();
+      if (!val || val.length < 3) {
+        return showToast("Нууц код дор хаяж 3 тэмдэгттэй байна!", "⚠️");
+      }
+      teacherPasscode = val;
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`Багшийн нууц код <b>${val}</b> болж шинэчлэгдлээ!`, "🔐");
+    }
+
+    function teacherPlaySingleStudent(stId) {
+      const st = studentRoster.find(s => s.id === stId);
       if (!st) return;
       selectedStudentIds = [st.id];
+      selectedAvatar = st.avatar || "🐎";
       switchMainView('game');
       startGameSession();
     }
@@ -1907,30 +2295,129 @@
     }
 
     function teacherAddStudent() {
-      const cls = (document.getElementById('tNewClass')?.value || "").trim() || "8А";
+      const cls = (document.getElementById('tNewClass')?.value || "").trim() || classList[0] || "8А";
       const name = (document.getElementById('tNewName')?.value || "").trim();
       const av = document.getElementById('tNewAvatar')?.value || "🐎";
       if (!name) return showToast("Сурагчийн овог, нэрийг бичнэ үү!", "⚠️");
-      studentRoster.push({ id: "st_" + Date.now(), className: cls, name, avatar: av, activityPoints: 0 });
+      if (!classList.includes(cls)) classList.push(cls);
+      const newSt = { id: "st_" + Date.now(), className: cls, name, avatar: av, activityPoints: 0 };
+      studentRoster.push(newSt);
+      selectedStudentIds.push(newSt.id);
       saveAllStorage();
       renderTeacherView();
       showToast(`<b>${name} (${cls})</b> сурагч нэмэгдлээ!`, "✅");
     }
 
-    function teacherSaveStudentEdit(idx) {
-      const st = studentRoster[idx];
-      if (!st) return;
-      st.avatar = document.getElementById('editStAv_' + idx).value;
-      st.className = document.getElementById('editStCls_' + idx).value.trim() || st.className;
-      st.name = document.getElementById('editStName_' + idx).value.trim() || st.name;
-      st.activityPoints = parseInt(document.getElementById('editStPts_' + idx).value, 10) || 0;
+    function teacherBulkAddStudents() {
+      const cls = (document.getElementById('tBulkClass')?.value || "").trim() || classList[0] || "8А";
+      const raw = (document.getElementById('tBulkNamesInp')?.value || "");
+      const lines = raw
+        .split(/\r?\n|,|;/)
+        .map(s => s.replace(/^\d+[\.\)\-\s]+/, '').trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        return showToast("Олноор нэмэх сурагчдын нэрсийг мөр бүрд бичнэ үү!", "⚠️");
+      }
+      if (!classList.includes(cls)) classList.push(cls);
+
+      const baseTime = Date.now();
+      lines.forEach((name, idx) => {
+        const av = AVATAR_CATALOG[(studentRoster.length + idx) % AVATAR_CATALOG.length].icon;
+        const newSt = {
+          id: `st_${baseTime}_${idx}`,
+          className: cls,
+          name,
+          avatar: av,
+          activityPoints: 0
+        };
+        studentRoster.push(newSt);
+        selectedStudentIds.push(newSt.id);
+      });
+
       saveAllStorage();
       renderTeacherView();
-      showToast("Сурагчийн мэдээлэл шинэчлэгдлээ!", "✅");
+      showToast(`<b>${cls}</b> ангид <b>${lines.length} сурагч</b> амжилттай нэмэгдлээ!`, "✅");
     }
 
-    function teacherDeleteStudent(idx) {
+    function teacherCreateClass() {
+      const cls = (document.getElementById('tNewClassOnly')?.value || "").trim();
+      if (!cls) return showToast("Шинэ ангийн нэр оруулна уу (жнь: 9А)!", "⚠️");
+      if (classList.includes(cls)) return showToast(`<b>${cls}</b> анги аль хэдийн үүссэн байна!`, "⚠️");
+      classList.push(cls);
+      teacherRosterClassFilter = cls;
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`<b>${cls}</b> анги шинээр үүслээ!`, "🏫");
+    }
+
+    function teacherSaveClassRename(oldCls) {
+      const newCls = (document.getElementById('renameClassInp')?.value || "").trim();
+      if (!newCls) return showToast("Ангийн нэр хоосон байж болохгүй!", "⚠️");
+      if (newCls !== oldCls && classList.includes(newCls)) {
+        return showToast(`<b>${newCls}</b> нэртэй анги аль хэдийн байна!`, "⚠️");
+      }
+      classList = classList.map(c => c === oldCls ? newCls : c);
+      studentRoster.forEach(st => {
+        if (st.className === oldCls) st.className = newCls;
+      });
+      if (teacherRosterClassFilter === oldCls) teacherRosterClassFilter = newCls;
+      if (selectedClassFilter === oldCls) selectedClassFilter = newCls;
+      editingClassNameTarget = null;
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`Ангийн нэр <b>${oldCls} → ${newCls}</b> болж өөрчлөгдлөө!`, "✏️");
+    }
+
+    function teacherDeleteClass(cls) {
+      if (classList.length <= 1 && studentRoster.every(s => s.className === cls)) {
+        return showToast("Хамгийн багадаа 1 анги үлдэх ёстой!", "⚠️");
+      }
+      const removedCount = studentRoster.filter(s => s.className === cls).length;
+      const removedIds = studentRoster.filter(s => s.className === cls).map(s => s.id);
+      classList = classList.filter(c => c !== cls);
+      studentRoster = studentRoster.filter(s => s.className !== cls);
+      selectedStudentIds = selectedStudentIds.filter(id => !removedIds.includes(id));
+      if (teacherRosterClassFilter === cls) teacherRosterClassFilter = 'ALL';
+      if (selectedClassFilter === cls) selectedClassFilter = 'ALL';
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`<b>${cls}</b> анги болон тус ангийн ${removedCount} сурагч устгагдлаа.`, "🗑️");
+    }
+
+    function teacherDeleteFilteredStudents() {
+      const targetIds = (teacherRosterClassFilter === 'ALL'
+        ? studentRoster
+        : studentRoster.filter(s => s.className === teacherRosterClassFilter)
+      ).map(s => s.id);
+      if (!targetIds.length) return;
+      studentRoster = studentRoster.filter(s => !targetIds.includes(s.id));
+      selectedStudentIds = selectedStudentIds.filter(id => !targetIds.includes(id));
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`Нийт <b>${targetIds.length} сурагч</b> жагсаалтаас устгагдлаа.`, "🗑️");
+    }
+
+    function teacherSaveStudentEdit(stId) {
+      const st = studentRoster.find(s => s.id === stId);
+      if (!st) return;
+      const newName = (document.getElementById('editStName_' + stId)?.value || "").trim();
+      if (!newName) return showToast("Сурагчийн нэр хоосон байж болохгүй!", "⚠️");
+      st.avatar = document.getElementById('editStAv_' + stId)?.value || st.avatar;
+      st.className = (document.getElementById('editStCls_' + stId)?.value || "").trim() || st.className;
+      if (!classList.includes(st.className)) classList.push(st.className);
+      st.name = newName;
+      st.activityPoints = parseInt(document.getElementById('editStPts_' + stId)?.value, 10) || 0;
+      saveAllStorage();
+      renderTeacherView();
+      showToast(`<b>${st.name} (${st.className})</b> сурагчийн мэдээлэл шинэчлэгдлээ!`, "✅");
+    }
+
+    function teacherDeleteStudent(stId) {
+      const idx = studentRoster.findIndex(s => s.id === stId);
+      if (idx === -1) return;
       studentRoster.splice(idx, 1);
+      selectedStudentIds = selectedStudentIds.filter(id => id !== stId);
       saveAllStorage();
       renderTeacherView();
       showToast("Сурагч хасагдлаа.", "🗑️");
@@ -2029,7 +2516,7 @@
       showToast("Асуулт устгагдлаа.", "🗑️");
     }
 
-    function saveHistoryFirebaseCfg() {
+    async function saveHistoryFirebaseCfg() {
       const cfg = {
         apiKey: (document.getElementById('hFbKey')?.value || "").trim(),
         projectId: (document.getElementById('hFbProj')?.value || "").trim(),
@@ -2039,18 +2526,17 @@
       if (!cfg.apiKey || !cfg.projectId) return showToast("apiKey болон projectId оруулна уу!", "⚠️");
       customFbConfig = cfg;
       localStorage.setItem('hist_v4_fb_cfg', JSON.stringify(cfg));
-      initHistoryFirebase();
-      saveAllStorage();
+      await initHistoryFirebase(true);
+      await saveAllStorage(true);
       renderTeacherView();
       showToast("Firebase өгөгдлийн сан холбогдлоо!", "🟢");
     }
 
-    function parseAndSaveFirebaseJson() {
+    async function parseAndSaveFirebaseJson() {
       const raw = (document.getElementById('hFbJsonPaste')?.value || "").trim();
       if (!raw) return showToast("Firebase JSON эсвэл firebaseConfig кодоо хуулж тавина уу!", "⚠️");
 
       let parsed = null;
-      // 1. Цэвэр JSON хэлбэрээр уншиж үзэх
       try {
         const start = raw.indexOf('{');
         const end = raw.lastIndexOf('}');
@@ -2059,7 +2545,6 @@
         }
       } catch (e) {}
 
-      // 2. Хэрэв JS объект (хашилтгүй түлхүүртэй const firebaseConfig = { apiKey: "..." }) байвал Regex-ээр задлах
       if (!parsed || !parsed.apiKey) {
         const extractKey = (k) => {
           const m = raw.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
@@ -2088,22 +2573,19 @@
       };
 
       localStorage.setItem('hist_v4_fb_cfg', JSON.stringify(customFbConfig));
-      initHistoryFirebase();
-      saveAllStorage();
+      await initHistoryFirebase(true);
+      await saveAllStorage(true);
       renderTeacherView();
       showToast(`<b>${customFbConfig.projectId}</b> төслийн JSON амжилттай танигдаж холбогдлоо!`, "🟢");
     }
 
     function disconnectHistoryFirebase() {
+      if (cloudUnsubscribe) cloudUnsubscribe();
       isCloudLive = false;
       db = null;
       customFbConfig = { ...DEFAULT_NB_GEO_CONFIG, apiKey: "", appId: "" };
       localStorage.removeItem('hist_v4_fb_cfg');
-      const pill = document.getElementById('cloudStatusPill');
-      if (pill) {
-        pill.textContent = "💾 Локал сан (Firebase холбох боломжтой)";
-        pill.className = "px-2.5 py-0.5 rounded-full bg-stone-800 border border-amber-500/40 text-[11px] font-bold text-amber-200";
-      }
+      updateCloudPillUI('local', "💾 Локал сан (Firebase холбох боломжтой)");
       renderTeacherView();
       showToast("Үүлэн сангаас салгаж локал горимд шилжлээ.", "💾");
     }

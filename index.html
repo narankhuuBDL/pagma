@@ -383,14 +383,16 @@
     }
 
     // =========================================================================
-    // 2. STATE, STORAGE & FIREBASE SYNC (nb-typing)
+    // 2. STATE, STORAGE & FIREBASE SYNC (nb-typing PRE-CONNECTED)
     // =========================================================================
     const DEFAULT_NB_TYPING_CONFIG = {
-      apiKey: "",
+      apiKey: "AIzaSyDOh5e1qKT4yKS5zjDiaajUyLgYGNskm4A",
       authDomain: "nb-typing.firebaseapp.com",
       projectId: "nb-typing",
       storageBucket: "nb-typing.firebasestorage.app",
-      appId: ""
+      messagingSenderId: "1063982231030",
+      appId: "1:1063982231030:web:8d53ebb3dc36c3666a6bd7",
+      measurementId: "G-YER72Y26EP"
     };
 
     let topicsList = [...DEFAULT_TOPICS];
@@ -431,7 +433,9 @@
       const sFb = localStorage.getItem('hist_v4_fb_cfg');
       if (sFb) {
         const parsed = JSON.parse(sFb);
-        customFbConfig = { ...DEFAULT_NB_TYPING_CONFIG, ...parsed };
+        if (parsed && parsed.apiKey) {
+          customFbConfig = { ...DEFAULT_NB_TYPING_CONFIG, ...parsed };
+        }
       }
     } catch (e) {}
 
@@ -439,7 +443,7 @@
     let isCloudLive = false;
     let cloudUnsubscribe = null;
     let lastCloudSyncTime = "";
-    let cloudPillState = { state: 'local', text: `💾 Локал (${customFbConfig.projectId || 'nb-typing'})` };
+    let cloudPillState = { state: 'syncing', text: `⏳ Холбогдож байна (nb-typing)...` };
 
     function updateCloudPillUI(state, text) {
       cloudPillState = { state, text };
@@ -488,7 +492,10 @@
           isCloudLive = true;
           lastCloudSyncTime = new Date().toLocaleTimeString('mn-MN');
           updateCloudPillUI('live', `🟢 Үүлэн сан (${customFbConfig.projectId})`);
-          if (!doc.exists) return;
+          if (!doc.exists) {
+            saveAllStorage(true);
+            return;
+          }
           const d = doc.data();
           if (Array.isArray(d.topicsList) && d.topicsList.length) topicsList = d.topicsList;
           if (Array.isArray(d.classList)) classList = d.classList;
@@ -513,7 +520,7 @@
         }, err => {
           console.error("Firestore snapshot error:", err);
           isCloudLive = false;
-          updateCloudPillUI('local', "⚠️ Үүлэн сангийн эрх шаардлагатай");
+          updateCloudPillUI('local', "⚠️ Firestore Rules эрх нээх шаардлагатай");
         });
       } catch (err) {
         console.warn("Firebase connect warning:", err);
@@ -521,7 +528,7 @@
         updateCloudPillUI('local', "💾 Локал сан (Холболт амжилтгүй)");
       }
     }
-    initHistoryFirebase(false);
+    initHistoryFirebase(true);
 
     async function saveAllStorage(forcePush = false) {
       try {
@@ -2766,7 +2773,7 @@
       isCloudLive = false;
       db = null;
       customFbConfig = { ...DEFAULT_NB_TYPING_CONFIG, apiKey: "", appId: "" };
-      localStorage.removeItem('hist_v4_fb_cfg');
+      localStorage.setItem('hist_v4_fb_cfg', JSON.stringify(customFbConfig));
       updateCloudPillUI('local', "💾 Локал (nb-typing)");
       renderTeacherView();
       showToast("Үүлэн сангаас салгаж локал горимд шилжлээ.", "💾");
